@@ -6,7 +6,7 @@
        วางลิงก์เว็บแอปของ Apps Script ที่ลงท้ายด้วย /exec ระหว่างเครื่องหมาย ' '
        ดูลิงก์ได้ที่ Apps Script → การทำให้ใช้งานได้ → จัดการการทำให้ใช้งานได้
        ================================================================ -->
-  <script>window.__API_URL__ = 'https://script.google.com/a/macros/streetrat.ac.th/s/AKfycbzhnbFdFNV5E6JaECxsa4V3lMGZaMi9qOXM2AV8LllbkfskmfNiLOsi3aKCoIGQxK6Q/exec';</script>
+  <script>window.__API_URL__ = 'https://script.google.com/macros/s/AKfycbz3Oyswr2QCJotfKuwMHwxVYZZIZT2X0m49jQYCXdsWnpjcGszNGfw6g_T5x-rwnjZodg/exec';</script>
 
     <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

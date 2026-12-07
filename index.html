@@ -6151,15 +6151,31 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
       foot.textContent = footTxt;
     } else if (foot) foot.remove();
 
-    // ลิงก์หลังบ้านเต็มรูปแบบ (เฉพาะเจ้าหน้าที่ บนเว็บภายนอก)
+    // ลิงก์หลังบ้านเต็มรูปแบบ + ควบคุมระบบ Super Admin (เฉพาะเจ้าหน้าที่ บนเว็บภายนอก)
     const navAdm = $('#navAdminGroup');
     if (navAdm) {
       navAdm.hidden = !isLegacyAdmin();
       let full = $('#navAdminFull');
+      let superFull = $('#navSuperAdminFull');
       if (staff && typeof EXTERNAL_MODE !== 'undefined' && EXTERNAL_MODE) {
-        if (!full) { full = document.createElement('li'); full.id = 'navAdminFull'; full.innerHTML = '<a class="nav-btn" href="admin.html" target="_blank" rel="noopener"><i class="bi bi-speedometer2" aria-hidden="true"></i>หลังบ้านเต็มรูปแบบ</a>'; navAdm.after(full); }
+        if (!full) {
+          full = document.createElement('li');
+          full.id = 'navAdminFull';
+          full.innerHTML = '<a class="nav-btn" href="admin.html" target="_blank" rel="noopener"><i class="bi bi-speedometer2" aria-hidden="true"></i>หลังบ้านเต็มรูปแบบ</a>';
+          navAdm.after(full);
+        }
+        if (!superFull && isLegacyAdmin()) {
+          superFull = document.createElement('li');
+          superFull.id = 'navSuperAdminFull';
+          superFull.innerHTML = '<a class="nav-btn" href="super-admin.html" target="_blank" rel="noopener"><i class="bi bi-sliders" aria-hidden="true"></i>ควบคุมระบบ (Super Admin)</a>';
+          full.after(superFull);
+        }
         full.hidden = false;
-      } else if (full) full.hidden = true;
+        if (superFull) superFull.hidden = false;
+      } else {
+        if (full) full.hidden = true;
+        if (superFull) superFull.hidden = true;
+      }
     }
 
     // โหมดปิดปรับปรุง

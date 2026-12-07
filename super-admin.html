@@ -195,6 +195,7 @@
         <option value="manager">📋 Role: Manager</option>
         <option value="user">👤 Role: User</option>
       </select>
+      <button class="btn btn-ghost" id="loginBtn" onclick="toggleLogin()">🔐 เข้าสู่ระบบ</button>
       <button class="btn btn-ghost" onclick="undo()" title="Undo">↩️ Undo</button>
       <button class="btn btn-ghost" onclick="redo()" title="Redo">↪️ Redo</button>
       <button class="btn" id="btnPreview" onclick="openPreview()">👁️ Preview</button>
@@ -217,11 +218,30 @@
 
   <footer class="app-footer" id="appFooter">
     <div>LIFE FOR ALL — Centralized Super Admin Control • Version <b id="verLabel">v1</b> • Status: <span class="pill ok" id="statusPill">PUBLISHED</span></div>
-    <div id="syncInfo">LocalStorage Active (ไม่หายเมื่อ Refresh)</div>
+    <div id="syncInfo">โหมดในเครื่อง (ยังไม่ได้เข้าสู่ระบบ)</div>
   </footer>
 
   <button class="btn btn-warn" id="emergencyRestore" onclick="restoreLayoutVisibility()">🆘 แสดง Header/Sidebar กลับมา</button>
   <div class="toast" id="toast"></div>
+
+  <!-- Login Modal -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal-box" style="max-width:420px;padding:22px">
+      <h3 style="margin:0 0 6px">🔐 เข้าสู่ระบบ Super Admin</h3>
+      <div class="muted" style="margin-bottom:12px;font-size:13px">ใช้บัญชีสมาชิกที่มีบทบาท Super Admin เพื่อบันทึกและเผยแพร่ขึ้นเว็บจริง</div>
+      <div id="loginMsg" style="color:#fbbf24;font-size:13px;min-height:18px;margin-bottom:8px"></div>
+      <div id="loginStep1">
+        <label class="field">อีเมล</label><input type="email" id="loginEmail" autocomplete="username">
+        <label class="field" style="margin-top:10px">รหัสผ่าน</label><input type="password" id="loginPass" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+        <div class="row" style="margin-top:14px"><button class="btn" onclick="doLogin()">เข้าสู่ระบบ</button><button class="btn btn-ghost" onclick="closeLogin()">ปิด</button></div>
+      </div>
+      <div id="loginStep2" style="display:none">
+        <button class="btn btn-ghost" onclick="requestOtp()">ขอรหัส OTP ทางอีเมล</button>
+        <label class="field" style="margin-top:10px">รหัส OTP 6 หลัก</label><input type="text" id="otpCode" inputmode="numeric" maxlength="6" onkeydown="if(event.key==='Enter')verifyOtp()">
+        <div class="row" style="margin-top:14px"><button class="btn" onclick="verifyOtp()">ยืนยัน</button><button class="btn btn-ghost" onclick="closeLogin()">ปิด</button></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Live Preview Modal -->
   <div class="modal-backdrop" id="previewModal">
@@ -269,7 +289,7 @@ const ALL_MENUS = [
   { id:'maintenance', icon:'🛠️', label:'18. Maintenance Mode', roles:['superadmin'], visible:true }
 ];
 
-const DEFAULT_CFG = {"meta": {"version": 1, "status": "PUBLISHED", "updatedBy": "superadmin@lifeforall.org"}, "theme": {"siteName": "LIFE FOR ALL — Super Admin Control", "logoText": "LIFE FOR ALL", "favicon": "", "mode": "dark", "primaryColor": "#6366f1", "accentColor": "#10b981", "bgColor": "#0f172a", "fontFamily": "'Prompt', 'Sarabun', sans-serif", "fontSize": 15}, "layout": {"showHeader": true, "showSidebar": true, "showFooter": true, "sidebarWidth": 270, "maxWidth": 1440, "gap": 16, "dashboardLayout": "grid-3"}, "ui": {"showIcons": true, "iconSize": 18, "iconColor": "#a5b4fc", "showSearch": true, "showQuickActions": true}, "buttons": [{"id": "btn-publish", "label": "เผยแพร่ (Publish)", "visible": true, "bg": "#10b981", "color": "#ffffff", "radius": 10, "width": "auto", "height": 38, "position": "header", "icon": "🚀", "selector": "#btnPublish"}, {"id": "btn-preview", "label": "ดูตัวอย่าง (Preview)", "visible": true, "bg": "#6366f1", "color": "#ffffff", "radius": 10, "width": "auto", "height": 38, "position": "header", "icon": "👁️", "selector": "#btnPreview"}, {"id": "btn-backup", "label": "สำรองข้อมูล", "visible": true, "bg": "#0ea5e9", "color": "#ffffff", "radius": 10, "width": "auto", "height": 38, "position": "toolbar", "icon": "💾", "selector": "#btnQuickBackup"}, {"id": "btn-reset", "label": "คืนค่าเริ่มต้น", "visible": true, "bg": "#ef4444", "color": "#ffffff", "radius": 10, "width": "auto", "height": 38, "position": "toolbar", "icon": "♻️", "selector": "#btnResetDefault"}], "features": {"aiCompanion": true, "aiVision": true, "navigation": true, "emergency": true, "community": true, "notifications": true, "popup": true, "search": true, "export": true, "import": true}, "widgets": [{"id": "w-users", "title": "ผู้ใช้งานทั้งหมด", "type": "stat", "value": "12,480", "visible": true, "size": "sm", "color": "#6366f1"}, {"id": "w-active", "title": "ออนไลน์ขณะนี้", "type": "stat", "value": "342", "visible": true, "size": "sm", "color": "#10b981"}, {"id": "w-ai", "title": "คำขอ AI วันนี้", "type": "stat", "value": "4,915", "visible": true, "size": "sm", "color": "#f59e0b"}, {"id": "w-chart", "title": "กราฟสถิติการใช้งาน 7 วัน", "type": "chart", "visible": true, "size": "lg", "color": "#6366f1"}, {"id": "w-table", "title": "ตารางกิจกรรมล่าสุด", "type": "table", "visible": true, "size": "lg", "color": "#0ea5e9"}], "maintenance": {"enabled": false, "title": "ระบบกำลังปิดปรับปรุงชั่วคราว", "message": "ทีมงานกำลังอัปเกรดประสิทธิภาพระบบ LIFE FOR ALL ขออภัยในความไม่สะดวก", "schedule": "02:00 - 03:00 น."}, "system": {"cacheTtl": 300, "autoSave": true, "apiTimeout": 15000, "emailSender": "noreply@lifeforall.org", "apiEndpoint": "https://script.google.com/a/macros/streetrat.ac.th/s/AKfycbzhnbFdFNV5E6JaECxsa4V3lMGZaMi9qOXM2AV8LllbkfskmfNiLOsi3aKCoIGQxK6Q/exec"}};
+const DEFAULT_CFG = {"meta": {"version": 1, "status": "PUBLISHED", "updatedBy": "superadmin@lifeforall.org"}, "theme": {"siteName": "LIFE FOR ALL", "logoText": "LIFE FOR ALL", "favicon": "", "mode": "dark", "primaryColor": "#6366f1", "accentColor": "#10b981", "bgColor": "#0f172a", "fontFamily": "'Prompt', 'Sarabun', sans-serif", "fontSize": 15}, "layout": {"showHeader": true, "showSidebar": true, "showFooter": true, "sidebarWidth": 270, "maxWidth": 1440, "gap": 16, "dashboardLayout": "grid-3"}, "ui": {"showIcons": true, "iconSize": 18, "iconColor": "#a5b4fc", "showSearch": true, "showQuickActions": true}, "buttons": [{"id": "btn-publish", "label": "เผยแพร่ (Publish)", "visible": true, "bg": "#10b981", "color": "#ffffff", "radius": 10, "width": "auto", "height": 38, "position": "header", "icon": "🚀", "selector": "#btnPublish"}, {"id": "btn-preview", "label": "ดูตัวอย่าง (Preview)", "visible": true, "bg": "#6366f1", "color": "#ffffff", "radius": 10, "width": "auto", "height": 38, "position": "header", "icon": "👁️", "selector": "#btnPreview"}, {"id": "btn-backup", "label": "สำรองข้อมูล", "visible": true, "bg": "#0ea5e9", "color": "#ffffff", "radius": 10, "width": "auto", "height": 38, "position": "toolbar", "icon": "💾", "selector": "#btnQuickBackup"}, {"id": "btn-reset", "label": "คืนค่าเริ่มต้น", "visible": true, "bg": "#ef4444", "color": "#ffffff", "radius": 10, "width": "auto", "height": 38, "position": "toolbar", "icon": "♻️", "selector": "#btnResetDefault"}], "features": {"aiCompanion": true, "aiVision": true, "navigation": true, "emergency": true, "community": true, "notifications": true, "popup": true, "search": true, "export": true, "import": true}, "widgets": [{"id": "w-users", "title": "ผู้ใช้งานทั้งหมด", "type": "stat", "value": "12,480", "visible": true, "size": "sm", "color": "#6366f1"}, {"id": "w-active", "title": "ออนไลน์ขณะนี้", "type": "stat", "value": "342", "visible": true, "size": "sm", "color": "#10b981"}, {"id": "w-ai", "title": "คำขอ AI วันนี้", "type": "stat", "value": "4,915", "visible": true, "size": "sm", "color": "#f59e0b"}, {"id": "w-chart", "title": "กราฟสถิติการใช้งาน 7 วัน", "type": "chart", "visible": true, "size": "lg", "color": "#6366f1"}, {"id": "w-table", "title": "ตารางกิจกรรมล่าสุด", "type": "table", "visible": true, "size": "lg", "color": "#0ea5e9"}], "maintenance": {"enabled": false, "title": "ระบบกำลังปิดปรับปรุงชั่วคราว", "message": "ทีมงานกำลังอัปเกรดประสิทธิภาพระบบ LIFE FOR ALL ขออภัยในความไม่สะดวก", "schedule": "02:00 - 03:00 น."}, "system": {"cacheTtl": 300, "autoSave": true, "apiTimeout": 15000, "emailSender": "noreply@lifeforall.org", "apiEndpoint": "https://script.google.com/a/macros/streetrat.ac.th/s/AKfycbzhnbFdFNV5E6JaECxsa4V3lMGZaMi9qOXM2AV8LllbkfskmfNiLOsi3aKCoIGQxK6Q/exec"}};
 DEFAULT_CFG.menus = ALL_MENUS;
 DEFAULT_CFG.users = [
   { id:'U-001', name:'Super Admin', email:'superadmin@lifeforall.org', role:'superadmin', status:'active', lastLogin:'2026-12-07 10:15' },
@@ -283,6 +303,145 @@ DEFAULT_CFG.rolePerms = {
   manager:    { view:true, create:true, edit:true, delete:false, approve:false },
   user:       { view:true, create:false, edit:false, delete:false, approve:false }
 };
+
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+}
+
+/* ================= เชื่อมต่อเซิร์ฟเวอร์ (Apps Script) ================= */
+const TOKEN_KEY = 'lfa_sa_token';
+let authToken = '';
+try { authToken = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+
+function apiUrl() {
+  const u = String(window.__API_URL__ || '').trim();
+  const alt = String((state.config.system && state.config.system.apiEndpoint) || '').trim();
+  return /^https?:\/\/\S+\/exec(\?\S*)?$/.test(u) ? u : alt;
+}
+
+async function srv(action, data, opt) {
+  opt = opt || {};
+  const url = apiUrl();
+  if (!url) { toast('ยังไม่ได้ตั้งค่า API URL', '#ef4444'); return null; }
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, token: authToken || undefined, data: data || {}, clientId: 'super-admin' })
+    }).then(r => r.json());
+    if (res && res.ok) return res.data === null ? {} : res.data;
+    const code = res && res.code;
+    if (code === 'AUTH' && !opt.quiet) { setToken(''); openLogin('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่'); }
+    else if (code === 'OTP_REQUIRED' && !opt.quiet) { openLogin('ต้องยืนยัน OTP ก่อนใช้งาน', true); }
+    else if (!opt.quiet) toast((res && res.error) || 'ไม่สำเร็จ', '#ef4444');
+    if (opt.throwErr) throw Object.assign(new Error((res && res.error) || 'ไม่สำเร็จ'), { code });
+    return null;
+  } catch (e) {
+    if (opt.throwErr) throw e;
+    if (!opt.quiet) toast('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', '#f59e0b');
+    return null;
+  }
+}
+
+function setToken(t) {
+  authToken = t || '';
+  try { t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+  updateAuthLabel();
+}
+
+function updateAuthLabel() {
+  const b = document.getElementById('loginBtn');
+  if (b) b.textContent = authToken ? '🔓 ออกจากระบบ' : '🔐 เข้าสู่ระบบ';
+  const s = document.getElementById('syncInfo');
+  if (s) s.textContent = authToken ? 'เชื่อมต่อเซิร์ฟเวอร์แล้ว — Publish จะมีผลกับเว็บจริง' : 'โหมดในเครื่อง (ยังไม่ได้เข้าสู่ระบบ) — Publish ขึ้นเว็บจริงไม่ได้';
+}
+
+function openLogin(msg, otpStep) {
+  document.getElementById('loginMsg').textContent = msg || '';
+  document.getElementById('loginStep1').style.display = otpStep ? 'none' : 'block';
+  document.getElementById('loginStep2').style.display = otpStep ? 'block' : 'none';
+  document.getElementById('loginModal').classList.add('open');
+}
+function closeLogin() { document.getElementById('loginModal').classList.remove('open'); }
+
+function toggleLogin() {
+  if (authToken) {
+    srv('auth.logout', {}, { quiet: true });
+    setToken('');
+    toast('ออกจากระบบแล้ว', '#f59e0b');
+  } else openLogin('');
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPass').value;
+  if (!email || !password) return (document.getElementById('loginMsg').textContent = 'กรุณากรอกอีเมลและรหัสผ่าน');
+  try {
+    const r = await srv('auth.login', { email, password }, { quiet: true, throwErr: true });
+    if (!r.user || r.user.role !== 'superadmin') {
+      srv('auth.logout', {}, { quiet: true }); 
+      throw new Error('บัญชีนี้ไม่ใช่ Super Admin');
+    }
+    setToken(r.token);
+    document.getElementById('loginPass').value = '';
+    const ok = await loadServer(true);
+    if (ok === 'otp') return;
+    closeLogin();
+    toast('เข้าสู่ระบบสำเร็จ');
+  } catch (e) {
+    document.getElementById('loginMsg').textContent = e.message;
+  }
+}
+
+async function requestOtp() {
+  try {
+    const r = await srv('adm.otp.request', {}, { quiet: true, throwErr: true });
+    document.getElementById('loginMsg').textContent = 'ส่งรหัส OTP ไปที่ ' + (r.sentTo || 'อีเมลของคุณ') + ' แล้ว';
+  } catch (e) { document.getElementById('loginMsg').textContent = e.message; }
+}
+
+async function verifyOtp() {
+  try {
+    await srv('adm.otp.verify', { code: document.getElementById('otpCode').value }, { quiet: true, throwErr: true });
+    document.getElementById('otpCode').value = '';
+    const ok = await loadServer(true);
+    if (ok !== 'otp') { closeLogin(); toast('ยืนยัน OTP สำเร็จ'); }
+  } catch (e) { document.getElementById('loginMsg').textContent = e.message; }
+}
+
+function fmtTime(v) {
+  const d = new Date(v);
+  return isNaN(d) ? String(v || '') : d.toLocaleString('th-TH');
+}
+function parseCfg(s) { try { return JSON.parse(s); } catch (e) { return null; } }
+
+/** โหลดสถานะจริงจากเซิร์ฟเวอร์ (draft/published/versions/backups/logs) */
+async function loadServer(fromLogin) {
+  let r;
+  try { r = await srv('superadmin.getState', {}, { quiet: true, throwErr: true }); }
+  catch (e) {
+    if (e.code === 'OTP_REQUIRED') { openLogin('บัญชี Super Admin เปิดใช้ OTP — กรุณาขอรหัสและยืนยัน', true); return 'otp'; }
+    if (e.code === 'AUTH') { setToken(''); if (!fromLogin) openLogin('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่'); return false; }
+    toast(e.message || 'โหลดข้อมูลจากเซิร์ฟเวอร์ไม่สำเร็จ', '#ef4444');
+    return false;
+  }
+  const d = r.draft || r.published;
+  if (d) {
+    const base = structuredClone(DEFAULT_CFG);
+    state.config = Object.assign(base, d);
+    state.config.menus = (d.menus && d.menus.length) ? d.menus : base.menus;
+  }
+  state.version = r.version || 1;
+  const same = r.published && JSON.stringify(r.published) === JSON.stringify(r.draft);
+  state.status = same ? 'PUBLISHED' : 'DRAFT';
+  state.versions = (r.versions || []).map(v => ({ id: v.version_id, version: v.version_num, note: v.note, by: v.created_by, at: fmtTime(v.created_at), config: parseCfg(v.config_json) })).filter(v => v.config);
+  state.backups = (r.backups || []).map(b => ({ id: b.backup_id, label: b.label, at: fmtTime(b.created_at), config: parseCfg(b.config_json) })).filter(b => b.config);
+  state.logs = (r.logs || []).map(l => ({ at: fmtTime(l.created_at), actor: l.actor, action: l.action, detail: l.detail }));
+  persist();
+  renderAll();
+  updateAuthLabel();
+  return true;
+}
 
 let state = loadState();
 let activeTab = 'overview';
@@ -383,8 +542,8 @@ function renderSidebar() {
   const el = document.getElementById('sidebarMenu');
   el.innerHTML = state.config.menus
     .filter(m => m.visible && m.roles.includes(role) && m.label.toLowerCase().includes(q))
-    .map(m => `<div class="nav-item ${activeTab===m.id?'active':''}" onclick="selectTab('${m.id}')">
-      <span class="nav-icon">${m.icon}</span><span>${m.label}</span>
+    .map(m => `<div class="nav-item ${activeTab===m.id?'active':''}" onclick="selectTab('${esc(m.id)}')">
+      <span class="nav-icon">${esc(m.icon)}</span><span>${esc(m.label)}</span>
     </div>`).join('');
 }
 
@@ -406,23 +565,23 @@ function renderAll() {
       </div>
       <div class="grid grid-3">
         ${c.widgets.filter(w=>w.visible && w.type==='stat').map(w=>`
-          <div class="card" style="border-top:3px solid ${w.color}">
-            <div class="muted">${w.title}</div>
-            <div class="stat-val">${w.value}</div>
+          <div class="card" style="border-top:3px solid ${esc(w.color)}">
+            <div class="muted">${esc(w.title)}</div>
+            <div class="stat-val">${esc(w.value)}</div>
           </div>`).join('')}
       </div>
       ${c.widgets.find(w=>w.id==='w-chart' && w.visible) ? `
       <div class="card">
         <b>📈 กราฟสถิติการใช้งาน 7 วันล่าสุด</b>
         <div class="bar-chart" style="margin-bottom:20px">
-          ${[42,68,55,89,76,95,84].map((v,i)=>`<div class="bar" style="height:${v}%;background:${c.theme.primaryColor}"><span>D${i+1}</span></div>`).join('')}
+          ${[42,68,55,89,76,95,84].map((v,i)=>`<div class="bar" style="height:${v}%;background:${esc(c.theme.primaryColor)}"><span>D${i+1}</span></div>`).join('')}
         </div>
       </div>` : ''}
       ${c.widgets.find(w=>w.id==='w-table' && w.visible) ? `
       <div class="card">
         <b>📜 กิจกรรมล่าสุดในระบบ</b>
         <table><thead><tr><th>เวลา</th><th>ผู้ดำเนินการ</th><th>คำสั่ง</th><th>รายละเอียด</th></tr></thead>
-        <tbody>${state.logs.slice(0,6).map(l=>`<tr><td>${l.at}</td><td><span class="pill">${l.actor}</span></td><td>${l.action}</td><td>${l.detail}</td></tr>`).join('')}</tbody></table>
+        <tbody>${state.logs.slice(0,6).map(l=>`<tr><td>${esc(l.at)}</td><td><span class="pill">${esc(l.actor)}</span></td><td>${esc(l.action)}</td><td>${esc(l.detail)}</td></tr>`).join('')}</tbody></table>
       </div>` : ''}
     `,
     ui: () => `
@@ -440,8 +599,8 @@ function renderAll() {
       <div class="card">
         <table><thead><tr><th>ชื่อปุ่ม</th><th>สีพื้นหลัง</th><th>ความโค้ง (px)</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
         <tbody>${c.buttons.map((b,i)=>`<tr>
-          <td><input type="text" value="${b.label}" onchange="mutate(x=>x.buttons[${i}].label=this.value,'BTN','แก้ชื่อปุ่ม')"></td>
-          <td><input type="color" value="${b.bg}" onchange="mutate(x=>x.buttons[${i}].bg=this.value,'BTN','แก้สีปุ่ม')"></td>
+          <td><input type="text" value="${esc(b.label)}" onchange="mutate(x=>x.buttons[${i}].label=this.value,'BTN','แก้ชื่อปุ่ม')"></td>
+          <td><input type="color" value="${esc(b.bg)}" onchange="mutate(x=>x.buttons[${i}].bg=this.value,'BTN','แก้สีปุ่ม')"></td>
           <td><input type="number" value="${b.radius}" style="width:80px" onchange="mutate(x=>x.buttons[${i}].radius=+this.value,'BTN','แก้ความโค้งมน')"></td>
           <td><button class="btn ${b.visible?'btn-success':'btn-ghost'}" onclick="mutate(x=>x.buttons[${i}].visible=!x.buttons[${i}].visible,'BTN','เปิด/ปิดปุ่ม')">${b.visible?'แสดง':'ซ่อน'}</button></td>
           <td><button class="btn btn-danger" onclick="mutate(x=>x.buttons.splice(${i},1),'BTN','ลบปุ่ม')">ลบ</button></td>
@@ -452,7 +611,7 @@ function renderAll() {
       <h2>✨ Icon Management</h2>
       <div class="card grid grid-2">
         <div><label class="field">ขนาดไอคอน (px)</label><input type="number" value="${c.ui.iconSize}" onchange="mutate(x=>x.ui.iconSize=+this.value,'ICON','เปลี่ยนขนาดไอคอน')"></div>
-        <div><label class="field">สีไอคอน</label><input type="color" value="${c.ui.iconColor}" onchange="mutate(x=>x.ui.iconColor=this.value,'ICON','เปลี่ยนสีไอคอน')"></div>
+        <div><label class="field">สีไอคอน</label><input type="color" value="${esc(c.ui.iconColor)}" onchange="mutate(x=>x.ui.iconColor=this.value,'ICON','เปลี่ยนสีไอคอน')"></div>
       </div>
     `,
     menus: () => `
@@ -460,8 +619,8 @@ function renderAll() {
       <div class="card">
         <table><thead><tr><th>ไอคอน</th><th>ชื่อเมนู</th><th>สถานะ</th><th>จัดลำดับ</th></tr></thead>
         <tbody>${c.menus.map((m,i)=>`<tr>
-          <td style="width:70px"><input type="text" value="${m.icon}" onchange="mutate(x=>x.menus[${i}].icon=this.value,'MENU','แก้ไอคอนเมนู')"></td>
-          <td><input type="text" value="${m.label}" onchange="mutate(x=>x.menus[${i}].label=this.value,'MENU','แก้ชื่อเมนู')"></td>
+          <td style="width:70px"><input type="text" value="${esc(m.icon)}" onchange="mutate(x=>x.menus[${i}].icon=this.value,'MENU','แก้ไอคอนเมนู')"></td>
+          <td><input type="text" value="${esc(m.label)}" onchange="mutate(x=>x.menus[${i}].label=this.value,'MENU','แก้ชื่อเมนู')"></td>
           <td><button class="btn ${m.visible?'btn-success':'btn-ghost'}" onclick="mutate(x=>x.menus[${i}].visible=!x.menus[${i}].visible,'MENU','เปิด/ปิดเมนู')">${m.visible?'แสดง':'ซ่อน'}</button></td>
           <td class="row">
             <button class="btn btn-ghost" onclick="moveMenu(${i},-1)">⬆️</button>
@@ -481,15 +640,15 @@ function renderAll() {
     theme: () => `
       <h2>🎨 Theme & Appearance</h2>
       <div class="card grid grid-2">
-        <div><label class="field">ชื่อระบบ (Site Title)</label><input type="text" value="${c.theme.siteName}" onchange="mutate(x=>x.theme.siteName=this.value,'THEME','เปลี่ยนชื่อระบบ')"></div>
-        <div><label class="field">ข้อความโลโก้</label><input type="text" value="${c.theme.logoText}" onchange="mutate(x=>x.theme.logoText=this.value,'THEME','เปลี่ยนโลโก้')"></div>
+        <div><label class="field">ชื่อระบบ (Site Title)</label><input type="text" value="${esc(c.theme.siteName)}" onchange="mutate(x=>x.theme.siteName=this.value,'THEME','เปลี่ยนชื่อระบบ')"></div>
+        <div><label class="field">ข้อความโลโก้</label><input type="text" value="${esc(c.theme.logoText)}" onchange="mutate(x=>x.theme.logoText=this.value,'THEME','เปลี่ยนโลโก้')"></div>
         <div><label class="field">โหมดการแสดงผล</label>
           <select onchange="mutate(x=>x.theme.mode=this.value,'THEME','เปลี่ยน Light/Dark Mode')">
             <option value="dark" ${c.theme.mode==='dark'?'selected':''}>🌙 Dark Mode</option>
             <option value="light" ${c.theme.mode==='light'?'selected':''}>☀️ Light Mode</option>
           </select>
         </div>
-        <div><label class="field">สีหลัก (Primary Color)</label><input type="color" value="${c.theme.primaryColor}" onchange="mutate(x=>x.theme.primaryColor=this.value,'THEME','เปลี่ยนสี Primary')"></div>
+        <div><label class="field">สีหลัก (Primary Color)</label><input type="color" value="${esc(c.theme.primaryColor)}" onchange="mutate(x=>x.theme.primaryColor=this.value,'THEME','เปลี่ยนสี Primary')"></div>
         <div><label class="field">ขนาดตัวอักษรพื้นฐาน (px)</label><input type="number" value="${c.theme.fontSize}" onchange="mutate(x=>x.theme.fontSize=+this.value,'THEME','เปลี่ยนขนาดตัวอักษร')"></div>
         <div><label class="field">ชุดฟอนต์</label>
           <select onchange="mutate(x=>x.theme.fontFamily=this.value,'THEME','เปลี่ยนฟอนต์')">
@@ -503,35 +662,37 @@ function renderAll() {
     features: () => `
       <h2>🧩 Feature Management (เปิด/ปิด โมดูลระบบจริง)</h2>
       <div class="card">
-        ${Object.keys(c.features).map(k => toggleHtml('โมดูล / ฟังก์ชัน: ' + k, c.features[k], `mutate(x=>x.features['${k}']=!x.features['${k}'],'FEATURE','สลับฟังก์ชัน ${k}')`)).join('')}
+        ${Object.keys(c.features).filter(k => /^[\w-]+$/.test(k)).map(k => toggleHtml('โมดูล / ฟังก์ชัน: ' + esc(k), c.features[k], `mutate(x=>x.features['${k}']=!x.features['${k}'],'FEATURE','สลับฟังก์ชัน')`)).join('')}
       </div>
     `,
     widgets: () => `
       <h2>📦 Widget Management</h2>
       <div class="card">
-        ${c.widgets.map((w,i)=>toggleHtml(`${w.title} (${w.type})`, w.visible, `mutate(x=>x.widgets[${i}].visible=!x.widgets[${i}].visible,'WIDGET','สลับ Widget ${w.title}')`)).join('')}
+        ${c.widgets.map((w,i)=>toggleHtml(`${esc(w.title)} (${w.type})`, w.visible, `mutate(x=>x.widgets[${i}].visible=!x.widgets[${i}].visible,'WIDGET','สลับ Widget ${esc(w.title)}')`)).join('')}
       </div>
     `,
     users: () => `
       <div class="between"><h2>👥 User Management</h2><button class="btn" onclick="addUser()">＋ เพิ่มผู้ใช้งาน</button></div>
+      <div class="card" style="border-color:#f59e0b">⚠️ รายการนี้เป็นข้อมูลตัวอย่างในหน้าตั้งค่า ไม่ได้เชื่อมกับบัญชีสมาชิกจริง — จัดการบัญชีจริงได้ที่ <b>admin.html</b></div>
       <div class="card">
         <table><thead><tr><th>ชื่อ</th><th>อีเมล</th><th>บทบาท</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
         <tbody>${c.users.map((u,i)=>`<tr>
-          <td>${u.name}</td><td>${u.email}</td>
-          <td><select onchange="mutate(x=>x.users[${i}].role=this.value,'USER','เปลี่ยนบทบาท ${u.email}')">
+          <td>${esc(u.name)}</td><td>${esc(u.email)}</td>
+          <td><select onchange="mutate(x=>x.users[${i}].role=this.value,'USER','เปลี่ยนบทบาท ${esc(u.email)}')">
             ${['superadmin','admin','manager','user'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${r}</option>`).join('')}
           </select></td>
-          <td><span class="pill ${u.status==='active'?'ok':'err'}">${u.status}</span></td>
+          <td><span class="pill ${u.status==='active'?'ok':'err'}">${esc(u.status)}</span></td>
           <td><button class="btn btn-ghost" onclick="mutate(x=>x.users[${i}].status=x.users[${i}].status==='active'?'suspended':'active','USER','เปลี่ยนสถานะบัญชี')">${u.status==='active'?'ระงับ':'ปลดระงับ'}</button></td>
         </tr>`).join('')}</tbody></table>
       </div>
     `,
     roles: () => `
       <h2>🔐 Role & Permission Matrix</h2>
+      <div class="card" style="border-color:#f59e0b">⚠️ ตารางนี้เป็นตัวอย่างการตั้งค่าหน้าจอ ไม่ได้เปลี่ยนสิทธิ์จริงของระบบ — สิทธิ์จริงแก้ได้ที่ <b>admin.html</b> เมนูบทบาทและสิทธิ์</div>
       <div class="card">
         <table><thead><tr><th>บทบาท</th><th>ดู (View)</th><th>เพิ่ม (Create)</th><th>แก้ไข (Edit)</th><th>ลบ (Delete)</th><th>อนุมัติ (Approve)</th></tr></thead>
-        <tbody>${Object.keys(c.rolePerms).map(role=>`<tr>
-          <td><b>${role.toUpperCase()}</b></td>
+        <tbody>${Object.keys(c.rolePerms).filter(r=>/^\w+$/.test(r)).map(role=>`<tr>
+          <td><b>${esc(role.toUpperCase())}</b></td>
           ${['view','create','edit','delete','approve'].map(p=>`<td><input type="checkbox" ${c.rolePerms[role][p]?'checked':''} ${role==='superadmin'?'disabled':''} onchange="mutate(x=>x.rolePerms['${role}']['${p}']=this.checked,'PERM','แก้สิทธิ์ ${role}.${p}')"></td>`).join('')}
         </tr>`).join('')}</tbody></table>
       </div>
@@ -541,14 +702,14 @@ function renderAll() {
       <div class="card grid grid-2">
         <div><label class="field">Cache TTL (วินาที)</label><input type="number" value="${c.system.cacheTtl}" onchange="mutate(x=>x.system.cacheTtl=+this.value,'SYS','แก้ Cache TTL')"></div>
         <div><label class="field">API Timeout (ms)</label><input type="number" value="${c.system.apiTimeout}" onchange="mutate(x=>x.system.apiTimeout=+this.value,'SYS','แก้ API Timeout')"></div>
-        <div><label class="field">อีเมลผู้ส่งระบบ</label><input type="text" value="${c.system.emailSender}" onchange="mutate(x=>x.system.emailSender=this.value,'SYS','แก้อีเมลผู้ส่ง')"></div>
+        <div><label class="field">อีเมลผู้ส่งระบบ</label><input type="text" value="${esc(c.system.emailSender)}" onchange="mutate(x=>x.system.emailSender=this.value,'SYS','แก้อีเมลผู้ส่ง')"></div>
       </div>
     `,
     api: () => `
       <h2>🔌 API Management</h2>
       <div class="card">
         <label class="field">Google Apps Script Web App URL (/exec)</label>
-        <input type="text" value="${c.system.apiEndpoint}" onchange="mutate(x=>x.system.apiEndpoint=this.value,'API','อัปเดต API Endpoint')">
+        <input type="text" value="${esc(c.system.apiEndpoint)}" onchange="mutate(x=>x.system.apiEndpoint=this.value,'API','อัปเดต API Endpoint')">
         <div class="row" style="margin-top:12px">
           <button class="btn" onclick="syncFromServer()">🔍 ทดสอบเชื่อมต่อ API</button>
         </div>
@@ -570,7 +731,7 @@ function renderAll() {
       </div>
       <div class="card">
         ${state.backups.length ? `<table><thead><tr><th>รหัส</th><th>ชื่อจุดสำรอง</th><th>เวลา</th><th>กู้คืน</th></tr></thead>
-        <tbody>${state.backups.map((b,i)=>`<tr><td>${b.id}</td><td>${b.label}</td><td>${b.at}</td>
+        <tbody>${state.backups.map((b,i)=>`<tr><td>${esc(b.id)}</td><td>${esc(b.label)}</td><td>${esc(b.at)}</td>
           <td><button class="btn btn-warn" onclick="restoreBackup(${i})">♻️ กู้คืน</button></td></tr>`).join('')}</tbody></table>` : '<div class="muted">ยังไม่มีจุดสำรองข้อมูล</div>'}
       </div>
     `,
@@ -578,14 +739,14 @@ function renderAll() {
       <h2>📜 System Logs</h2>
       <div class="card">
         <table><thead><tr><th>เวลา</th><th>ผู้ดำเนินการ</th><th>Action</th><th>รายละเอียด</th></tr></thead>
-        <tbody>${state.logs.map(l=>`<tr><td>${l.at}</td><td>${l.actor}</td><td><span class="pill">${l.action}</span></td><td>${l.detail}</td></tr>`).join('')}</tbody></table>
+        <tbody>${state.logs.map(l=>`<tr><td>${esc(l.at)}</td><td>${esc(l.actor)}</td><td><span class="pill">${esc(l.action)}</span></td><td>${esc(l.detail)}</td></tr>`).join('')}</tbody></table>
       </div>
     `,
     versions: () => `
       <h2>🕒 Version History (ย้อนกลับเวอร์ชันได้ทันที)</h2>
       <div class="card">
         <table><thead><tr><th>เวอร์ชัน</th><th>หมายเหตุ</th><th>ผู้เผยแพร่</th><th>เวลา</th><th>ดำเนินการ</th></tr></thead>
-        <tbody>${state.versions.map((v,i)=>`<tr><td><b>v${v.version}</b></td><td>${v.note}</td><td>${v.by}</td><td>${v.at}</td>
+        <tbody>${state.versions.map((v,i)=>`<tr><td><b>v${v.version}</b></td><td>${esc(v.note)}</td><td>${esc(v.by)}</td><td>${esc(v.at)}</td>
           <td><button class="btn btn-warn" onclick="rollbackVersion(${i})">⏪ Rollback</button></td></tr>`).join('')}</tbody></table>
       </div>
     `,
@@ -593,9 +754,9 @@ function renderAll() {
       <h2>🛠️ Maintenance Mode</h2>
       <div class="card">
         ${toggleHtml('เปิดโหมดปิดปรับปรุงระบบ (Maintenance Mode)', c.maintenance.enabled, "mutate(x=>x.maintenance.enabled=!x.maintenance.enabled,'MAINT','สลับ Maintenance Mode')")}
-        <div style="margin-top:12px"><label class="field">หัวข้อแจ้งปิดปรับปรุง</label><input type="text" value="${c.maintenance.title}" onchange="mutate(x=>x.maintenance.title=this.value,'MAINT','แก้หัวข้อ Maintenance')"></div>
-        <div style="margin-top:12px"><label class="field">ข้อความชี้แจง</label><textarea rows="3" onchange="mutate(x=>x.maintenance.message=this.value,'MAINT','แก้ข้อความ Maintenance')">${c.maintenance.message}</textarea></div>
-        <div style="margin-top:12px"><label class="field">ช่วงเวลาปิดปรับปรุง</label><input type="text" value="${c.maintenance.schedule}" onchange="mutate(x=>x.maintenance.schedule=this.value,'MAINT','แก้เวลา Maintenance')"></div>
+        <div style="margin-top:12px"><label class="field">หัวข้อแจ้งปิดปรับปรุง</label><input type="text" value="${esc(c.maintenance.title)}" onchange="mutate(x=>x.maintenance.title=this.value,'MAINT','แก้หัวข้อ Maintenance')"></div>
+        <div style="margin-top:12px"><label class="field">ข้อความชี้แจง</label><textarea rows="3" onchange="mutate(x=>x.maintenance.message=this.value,'MAINT','แก้ข้อความ Maintenance')">${esc(c.maintenance.message)}</textarea></div>
+        <div style="margin-top:12px"><label class="field">ช่วงเวลาปิดปรับปรุง</label><input type="text" value="${esc(c.maintenance.schedule)}" onchange="mutate(x=>x.maintenance.schedule=this.value,'MAINT','แก้เวลา Maintenance')"></div>
       </div>
     `
   };
@@ -611,8 +772,9 @@ function addButton() {
 }
 
 function addUser() {
-  const email = prompt('ระบุอีเมลผู้ใช้งานใหม่:');
+  const email = (prompt('ระบุอีเมลผู้ใช้งานใหม่:') || '').trim();
   if (!email) return;
+  if (!/^[^\s@<>"'`]+@[^\s@<>"'`]+\.[^\s@<>"'`]+$/.test(email)) return toast('รูปแบบอีเมลไม่ถูกต้อง', '#ef4444');
   mutate(c => c.users.push({ id:'U-'+Date.now().toString().slice(-3), name:email.split('@')[0], email, role:'user', status:'active', lastLogin:'-' }), 'USER', 'เพิ่มผู้ใช้ ' + email);
 }
 
@@ -622,73 +784,100 @@ function moveMenu(idx, dir) {
   mutate(c => { const tmp = c.menus[idx]; c.menus[idx] = c.menus[target]; c.menus[target] = tmp; }, 'MENU', 'จัดลำดับเมนูใหม่');
 }
 
-function createBackup(label) {
+async function createBackup(label) {
+  if (authToken) {
+    const r = await srv('superadmin.backup', { label, config: state.config });
+    if (!r) return false;
+    await loadServer();
+    toast('สำรองข้อมูลขึ้นเซิร์ฟเวอร์เรียบร้อย');
+    return true;
+  }
   state.backups.unshift({ id:'BKP-'+Date.now().toString().slice(-5), label, at:new Date().toLocaleString('th-TH'), config:structuredClone(state.config) });
-  persist('BACKUP', 'สร้างจุดสำรอง: ' + label);
+  persist('BACKUP', 'สร้างจุดสำรอง (ในเครื่อง): ' + label);
   renderAll();
-  toast('สำรองข้อมูลเรียบร้อย');
+  toast('สำรองข้อมูลในเครื่องเรียบร้อย (ยังไม่ได้เข้าสู่ระบบ)', '#f59e0b');
+  return true;
 }
-
-function restoreBackup(i) {
-  if (!confirm('ยืนยันกู้คืนการตั้งค่าจากจุดสำรองนี้?')) return;
-  state.config = structuredClone(state.backups[i].config);
-  persist('RESTORE', 'กู้คืนจาก ' + state.backups[i].id);
+async function restoreBackup(i) {
+  const b = state.backups[i];
+  if (!b) return;
+  if (authToken) {
+    if (!confirm('กู้คืนจากจุดสำรองนี้และเผยแพร่ขึ้นเว็บจริงทันที? ยืนยันหรือไม่')) return;
+    const r = await srv('superadmin.restoreBackup', { backupId: b.id });
+    if (!r) return;
+    await loadServer();
+    toast('กู้คืนและเผยแพร่ v' + r.version + ' เรียบร้อย');
+    return;
+  }
+  if (!confirm('ยืนยันกู้คืนการตั้งค่าจากจุดสำรองนี้ (ในเครื่อง)?')) return;
+  state.config = structuredClone(b.config);
+  persist('RESTORE', 'กู้คืนจาก ' + b.id);
   renderAll();
   toast('กู้คืนข้อมูลเรียบร้อย');
 }
-
-function saveDraft() {
+async function saveDraft() {
   state.status = 'DRAFT';
   persist('SAVE_DRAFT', 'บันทึกฉบับร่างเรียบร้อย');
   renderAll();
-  toast('บันทึก Draft เรียบร้อย');
+  if (authToken) {
+    const r = await srv('superadmin.saveDraft', { config: state.config, version: state.version });
+    toast(r ? 'บันทึก Draft ขึ้นเซิร์ฟเวอร์เรียบร้อย' : 'บันทึกในเครื่องแล้ว แต่ส่งขึ้นเซิร์ฟเวอร์ไม่สำเร็จ', r ? undefined : '#f59e0b');
+  } else toast('บันทึก Draft ในเครื่องเรียบร้อย (เข้าสู่ระบบเพื่อบันทึกขึ้นเซิร์ฟเวอร์)', '#f59e0b');
 }
-
-function publishConfig() {
+async function publishConfig() {
+  if (!authToken) { openLogin('ต้องเข้าสู่ระบบ Super Admin ก่อนจึงจะเผยแพร่ขึ้นเว็บจริงได้'); return; }
   if (!confirm('ยืนยันเผยแพร่การตั้งค่า (Publish) ขึ้นระบบจริง? ระบบจะสำรองเวอร์ชันเดิมให้อัตโนมัติ')) return;
-  createBackup('Auto-Backup ก่อนเผยแพร่ v' + (state.version + 1));
-  state.version += 1;
-  state.status = 'PUBLISHED';
-  state.versions.unshift({ id:'VER-'+Date.now(), version:state.version, note:'เผยแพร่การตั้งค่า v'+state.version, by:currentRole(), at:new Date().toLocaleString('th-TH'), config:structuredClone(state.config) });
-  localStorage.setItem(PUBLISHED_KEY, JSON.stringify(state.config));
-  persist('PUBLISH', 'เผยแพร่เวอร์ชัน v' + state.version);
-  renderAll();
-  toast('🚀 Publish เวอร์ชัน v' + state.version + ' สำเร็จ!');
+  const r = await srv('superadmin.publish', { config: state.config, note: 'เผยแพร่การตั้งค่า' });
+  if (!r) return;
+  try {
+    const pub = {}; ['theme','layout','ui','buttons','features','widgets','maintenance'].forEach(k => { if (state.config[k] !== undefined) pub[k] = state.config[k]; });
+    localStorage.setItem(PUBLISHED_KEY, JSON.stringify(pub));
+  } catch (e) {}
+  await loadServer();
+  toast('🚀 Publish เวอร์ชัน v' + r.version + ' สำเร็จ — มีผลกับเว็บจริงแล้ว');
 }
-
-function rollbackVersion(i) {
-  if (!confirm('ยืนยันย้อนกลับไปใช้เวอร์ชัน v' + state.versions[i].version + '?')) return;
-  state.config = structuredClone(state.versions[i].config);
-  persist('ROLLBACK', 'ย้อนกลับไปยัง v' + state.versions[i].version);
+async function rollbackVersion(i) {
+  const v = state.versions[i];
+  if (!v) return;
+  if (authToken) {
+    if (!confirm('ย้อนกลับไปใช้เวอร์ชัน v' + v.version + ' และเผยแพร่ขึ้นเว็บจริงทันที? ยืนยันหรือไม่')) return;
+    const r = await srv('superadmin.rollback', { versionId: v.id });
+    if (!r) return;
+    await loadServer();
+    toast('ย้อนกลับเรียบร้อย (เผยแพร่เป็น v' + r.version + ')');
+    return;
+  }
+  if (!confirm('ยืนยันย้อนกลับไปใช้เวอร์ชัน v' + v.version + ' (ในเครื่อง)?')) return;
+  state.config = structuredClone(v.config);
+  persist('ROLLBACK', 'ย้อนกลับไปยัง v' + v.version);
   renderAll();
   toast('ย้อนกลับเวอร์ชันเรียบร้อย');
 }
-
-function resetDefault() {
-  if (!confirm('ยืนยันคืนค่าเริ่มต้นทั้งหมด?')) return;
-  createBackup('Auto-Backup ก่อน Reset');
+async function resetDefault() {
+  if (!confirm('ยืนยันคืนค่าเริ่มต้นทั้งหมด? (ยังไม่เผยแพร่จนกว่าจะกด Publish)')) return;
+  await createBackup('Auto-Backup ก่อน Reset');
   state.config = structuredClone(DEFAULT_CFG);
+  state.status = 'DRAFT';
   persist('RESET', 'คืนค่าเริ่มต้นระบบ');
   renderAll();
   toast('คืนค่าเริ่มต้นเรียบร้อย');
 }
-
 function openPreview() {
   const c = state.config;
   document.getElementById('previewFrame').innerHTML = `
-    <div style="padding:14px 18px;background:${c.theme.primaryColor};color:#fff;display:${c.layout.showHeader?'flex':'none'};justify-content:space-between;align-items:center">
-      <b>${c.theme.logoText}</b><span>Preview Mode</span>
+    <div style="padding:14px 18px;background:${esc(c.theme.primaryColor)};color:#fff;display:${c.layout.showHeader?'flex':'none'};justify-content:space-between;align-items:center">
+      <b>${esc(c.theme.logoText)}</b><span>Preview Mode</span>
     </div>
     <div style="display:flex;min-height:380px">
       <div style="width:190px;padding:12px;border-right:1px solid var(--border);display:${c.layout.showSidebar?'block':'none'}">
-        ${c.menus.filter(m=>m.visible).slice(0,8).map(m=>`<div style="padding:6px 0;font-size:13px">${c.ui.showIcons?m.icon+' ':''}${m.label}</div>`).join('')}
+        ${c.menus.filter(m=>m.visible).slice(0,8).map(m=>`<div style="padding:6px 0;font-size:13px">${c.ui.showIcons?m.icon+' ':''}${esc(m.label)}</div>`).join('')}
       </div>
       <div style="flex:1;padding:18px">
-        <h3 style="margin-top:0">${c.theme.siteName}</h3>
+        <h3 style="margin-top:0">${esc(c.theme.siteName)}</h3>
         <div class="row" style="margin-bottom:14px">
-          ${c.buttons.filter(b=>b.visible).map(b=>`<button style="border:none;padding:8px 14px;background:${b.bg};color:${b.color};border-radius:${b.radius}px">${b.label}</button>`).join('')}
+          ${c.buttons.filter(b=>b.visible).map(b=>`<button style="border:none;padding:8px 14px;background:${esc(b.bg)};color:${esc(b.color)};border-radius:${b.radius}px">${esc(b.label)}</button>`).join('')}
         </div>
-        ${c.maintenance.enabled ? `<div class="card" style="border-color:#ef4444">🛠️ <b>Maintenance Mode กำลังเปิดใช้งาน:</b> ${c.maintenance.title}</div>` : '<div class="muted">สถานะหน้าเว็บปกติ • พร้อมเผยแพร่</div>'}
+        ${c.maintenance.enabled ? `<div class="card" style="border-color:#ef4444">🛠️ <b>Maintenance Mode กำลังเปิดใช้งาน:</b> ${esc(c.maintenance.title)}</div>` : '<div class="muted">สถานะหน้าเว็บปกติ • พร้อมเผยแพร่</div>'}
       </div>
     </div>
   `;
@@ -707,25 +896,10 @@ function exportConfigJson() {
 }
 
 async function syncFromServer() {
-  const url = state.config.system.apiEndpoint || window.__API_URL__;
-  if (!url) return toast('ยังไม่ได้ตั้งค่า API URL', '#ef4444');
-  try {
-    const res = await fetch(url, {
-      method:'POST',
-      headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({ action:'superadmin.publicConfig' })
-    }).then(r=>r.json());
-    if (res && res.ok) {
-      document.getElementById('syncInfo').textContent = 'เชื่อมต่อ Apps Script สำเร็จ (v' + (res.data.version || 0) + ')';
-      toast('เชื่อมต่อ Apps Script API สำเร็จ');
-    } else {
-      toast('API ตอบกลับ: ' + (res.error || 'ไม่สำเร็จ'), '#f59e0b');
-    }
-  } catch(e) {
-    toast('ไม่สามารถเชื่อมต่อ API ได้ (กำลังทำงานแบบ Local Mode)', '#f59e0b');
-  }
+  if (authToken) { const ok = await loadServer(); if (ok === true) toast('ซิงก์ข้อมูลจากเซิร์ฟเวอร์สำเร็จ'); return; }
+  const res = await srv('superadmin.publicConfig', {});
+  if (res) toast('เชื่อมต่อ Apps Script สำเร็จ (v' + (res.version || 0) + ') — เข้าสู่ระบบเพื่อแก้ไขและเผยแพร่');
 }
-
 function toast(msg, bg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -740,7 +914,9 @@ document.getElementById('roleSimulator').addEventListener('change', () => {
   renderAll();
 });
 
+updateAuthLabel();
 renderAll();
+if (authToken) loadServer(true);
 </script>
 </body>
 </html>

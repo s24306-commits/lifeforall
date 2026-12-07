@@ -14,7 +14,7 @@
       if (cfg.theme.mode) root.setAttribute('data-theme', cfg.theme.mode);
       if (cfg.theme.primaryColor) root.style.setProperty('--primary', cfg.theme.primaryColor);
       if (cfg.theme.bgColor) root.style.setProperty('--bg', cfg.theme.bgColor);
-      if (cfg.theme.fontFamily) document.body.style.fontFamily = cfg.theme.fontFamily;
+      if (cfg.theme.fontFamily && document.body) document.body.style.fontFamily = cfg.theme.fontFamily;
       if (cfg.theme.fontSize) root.style.fontSize = cfg.theme.fontSize + 'px';
       if (cfg.theme.siteName) document.title = cfg.theme.siteName;
       if (cfg.theme.favicon) {
@@ -63,7 +63,7 @@
     }
 
     // 5. Maintenance Mode Gate (เฉพาะหน้าเว็บหลัก ไม่ล็อกหน้า admin)
-    if (cfg.maintenance && cfg.maintenance.enabled && !location.pathname.includes('admin')) {
+    if (cfg.maintenance && cfg.maintenance.enabled && !/(^|\/)(super-)?admin(\.html)?$/.test(location.pathname)) {
       showMaintenanceOverlay(cfg.maintenance);
     } else {
       const old = document.getElementById('lfa-maintenance-lock');
@@ -112,7 +112,7 @@
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (res && res.ok && res.data && res.data.published) {
-          localStorage.setItem(CACHE_KEY, JSON.stringify(res.data.published));
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(res.data.published)); } catch (e) {}
           applyConfig(res.data.published);
         }
       })

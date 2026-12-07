@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LIFE FOR ALL — Super Admin Full System Control v3.0</title>
+  <script>window.__API_URL__ = 'https://script.google.com/a/macros/streetrat.ac.th/s/AKfycbzhnbFdFNV5E6JaECxsa4V3lMGZaMi9qOXM2AV8LllbkfskmfNiLOsi3aKCoIGQxK6Q/exec';</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6366f1;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: rgba(148,163,184,.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --sidebar-w: 270px;
+      --gap: 16px;
+      --icon-size: 18px;
+      --icon-color: #a5b4fc;
+    }
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: rgba(15,23,42,.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --icon-color: #4f46e5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .app-shell { display: flex; flex: 1; min-height: calc(100vh - 60px); }
+    header.app-header {
+      height: 62px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    aside.app-sidebar {
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 14px 10px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    main.app-main {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      max-width: 1440px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    footer.app-footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 20px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: grid; place-items: center; color: #fff; font-weight: 800;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; border-radius: 10px; cursor: pointer;
+      color: var(--muted); font-size: 13.5px; margin-bottom: 3px;
+      border: 1px solid transparent; transition: .15s;
+    }
+    .nav-item:hover { background: rgba(99,102,241,.12); color: var(--text); }
+    .nav-item.active {
+      background: rgba(99,102,241,.2); color: var(--text);
+      border-color: rgba(99,102,241,.45); font-weight: 600;
+    }
+    .nav-icon { font-size: var(--icon-size); color: var(--icon-color); width: 22px; text-align: center; }
+    .hide-icons .nav-icon { display: none; }
+    .btn {
+      border: none; border-radius: 10px; padding: 8px 14px;
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      background: var(--primary); color: #fff; transition: .15s;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-success { background: var(--accent); }
+    .btn-danger { background: var(--danger); }
+    .btn-warn { background: var(--warn); color: #111; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; margin-bottom: var(--gap);
+    }
+    .grid { display: grid; gap: var(--gap); }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .stat-val { font-size: 28px; font-weight: 700; margin-top: 6px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    input[type="text"], input[type="number"], input[type="password"], select, textarea {
+      width: 100%; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-family: inherit; font-size: 13.5px;
+    }
+    label.field { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-radius: 10px; background: var(--surface-2);
+      border: 1px solid var(--border); margin-bottom: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .pill {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(99,102,241,.2); color: #a5b4fc;
+    }
+    .pill.ok { background: rgba(16,185,129,.2); color: #34d399; }
+    .pill.warn { background: rgba(245,158,11,.2); color: #fbbf24; }
+    .pill.err { background: rgba(239,68,68,.2); color: #f87171; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.72);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; width: 100%; max-width: 1080px; max-height: 90vh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .preview-stage {
+      background: #020617; padding: 20px; overflow: auto;
+      display: flex; justify-content: center; flex: 1;
+    }
+    .preview-frame {
+      background: var(--bg); border: 2px solid var(--primary);
+      border-radius: 14px; overflow: hidden; transition: width .25s;
+      min-height: 460px; color: var(--text);
+    }
+    #emergencyRestore {
+      position: fixed; bottom: 16px; right: 16px; z-index: 999;
+      display: none; box-shadow: 0 10px 25px rgba(0,0,0,.4);
+    }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #10b981; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 13.5px; font-weight: 600; display: none; z-index: 999;
+      box-shadow: 0 10px 25px rgba(0,0,0,.35);
+    }
+    .bar-chart { display: flex; align-items: flex-end; gap: 10px; height: 150px; padding-top: 12px; }
+    .bar { flex: 1; background: var(--primary); border-radius: 8px 8px 0 0; min-height: 14px; position: relative; }
+    .bar span { position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header class="app-header" id="appHeader">
+    <div class="brand">
+      <div class="brand-badge">⚡</div>
+      <div>
+        <div id="brandTitle">LIFE FOR ALL</div>
+        <div style="font-size:11px;color:var(--muted)">Super Admin Full System Control v3.0</div>
+      </div>
+    </div>
+    <div class="row">
+      <select id="roleSimulator" style="width:auto" title="จำลองสิทธิ์ผู้ใช้งาน">
+        <option value="superadmin">👑 Role: Super Admin</option>
+        <option value="admin">🛡️ Role: Admin</option>
+        <option value="manager">📋 Role: Manager</option>
+        <option value="user">👤 Role: User</option>
+      </select>
+      <button class="btn btn-ghost" onclick="undo()" title="Undo">↩️ Undo</button>
+      <button class="btn btn-ghost" onclick="redo()" title="Redo">↪️ Redo</button>
+      <button class="btn" id="btnPreview" onclick="openPreview()">👁️ Preview</button>
+      <button class="btn btn-ghost" onclick="saveDraft()">💾 Draft</button>
+      <button class="btn btn-success" id="btnPublish" onclick="publishConfig()">🚀 Publish</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="app-sidebar" id="appSidebar">
+      <input type="text" id="menuSearch" placeholder="🔍 ค้นหาเมนู..." oninput="renderSidebar()" style="margin-bottom:10px">
+      <div id="sidebarMenu"></div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
+      <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-bottom:8px" onclick="exportConfigJson()">📥 Export Config JSON</button>
+      <button class="btn btn-ghost" style="width:100%;justify-content:center" onclick="syncFromServer()">☁️ Sync Apps Script</button>
+    </aside>
+
+    <main class="app-main" id="appMain"></main>
+  </div>
+
+  <footer class="app-footer" id="appFooter">
+    <div>LIFE FOR ALL — Centralized Super Admin Control • Version <b id="verLabel">v1</b> • Status: <span class="pill ok" id="statusPill">PUBLISHED</span></div>
+    <div id="syncInfo">LocalStorage Active (ไม่หายเมื่อ Refresh)</div>
+  </footer>
+
+  <button class="btn btn-warn" id="emergencyRestore" onclick="restoreLayoutVisibility()">🆘 แสดง Header/Sidebar กลับมา</button>
+  <div class="toast" id="toast"></div>
+
+  <!-- Live Preview Modal -->
+  <div class="modal-backdrop" id="previewModal">
+    <div class="modal-box">
+      <div class="between" style="padding:14px 18px;border-bottom:1px solid var(--border)">
+        <div class="row">
+          <b>👁️ Live Preview ก่อนเผยแพร่</b>
+          <button class="btn btn-ghost" onclick="setPreviewWidth('100%')">🖥️ Desktop</button>
+          <button class="btn btn-ghost" onclick="setPreviewWidth('768px')">📱 Tablet</button>
+          <button class="btn btn-ghost" onclick="setPreviewWidth('390px')">📲 Mobile</button>
+        </div>
+        <div class="row">
+          <button class="btn btn-success" onclick="publishConfig();closePreview()">🚀 ยืนยัน Publish</button>
+          <button class="btn btn-ghost" onclick="closePreview()">✕ ปิด</button>
+        </div>
+      </div>
+      <div class="preview-stage">
+        <div class="preview-frame" id="previewFrame" style="width:100%"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = 'lfa_superadmin_state_v3';
+const PUBLISHED_KEY = 'lfa_superadmin_published_v3';
+
+const ALL_MENUS = [
+  { id:'overview', icon:'📊', label:'1. Overview Dashboard', roles:['superadmin','admin','manager','user'], visible:true },
+  { id:'ui', icon:'🎛️', label:'2. UI Customization', roles:['superadmin','admin'], visible:true },
+  { id:'buttons', icon:'🔘', label:'3. Button Management', roles:['superadmin','admin'], visible:true },
+  { id:'icons', icon:'✨', label:'4. Icon Management', roles:['superadmin','admin'], visible:true },
+  { id:'menus', icon:'🗂️', label:'5. Menu Management', roles:['superadmin','admin'], visible:true },
+  { id:'layout', icon:'📐', label:'6. Layout Management', roles:['superadmin','admin'], visible:true },
+  { id:'theme', icon:'🎨', label:'7. Theme & Appearance', roles:['superadmin','admin'], visible:true },
+  { id:'features', icon:'🧩', label:'8. Feature Management', roles:['superadmin','admin'], visible:true },
+  { id:'widgets', icon:'📦', label:'9. Widget Management', roles:['superadmin','admin','manager'], visible:true },
+  { id:'users', icon:'👥', label:'10. User Management', roles:['superadmin','admin'], visible:true },
+  { id:'roles', icon:'🔐', label:'11. Role & Permission', roles:['superadmin'], visible:true },
+  { id:'sysconfig', icon:'⚙️', label:'12. System Configuration', roles:['superadmin'], visible:true },
+  { id:'api', icon:'🔌', label:'13. API Management', roles:['superadmin'], visible:true },
+  { id:'notif', icon:'🔔', label:'14. Notification Settings', roles:['superadmin','admin'], visible:true },
+  { id:'backup', icon:'💾', label:'15. Backup & Restore', roles:['superadmin'], visible:true },
+  { id:'logs', icon:'📜', label:'16. System Logs', roles:['superadmin','admin'], visible:true },
+  { id:'versions', icon:'🕒', label:'17. Version History', roles:['superadmin'], visible:true },
+  { id:'maintenance', icon:'🛠️', label:'18. Maintenance Mode', roles:['superadmin'], visible:true }
+];
+
+const DEFAULT_CFG = {"meta": {"version": 1, "status": "PUBLISHED", "updatedBy": "superadmin@lifeforall.org"}, "theme": {"siteName": "LIFE FOR ALL — Super Admin Control", "logoText": "LIFE FOR ALL", "favicon": "", "mode": "dark", "primaryColor": "#6366f1", "accentColor": "#10b981", "bgColor": "#0f172a", "fontFamily": "'Prompt', 'Sarabun', sans-serif", "fontSize": 15}, "layout": {"showHeader": true, "showSidebar": true, "showFooter": true, "sidebarWidth": 270, "maxWidth": 1440, "gap": 16, "dashboardLayout": "grid-3"}, "ui": {"showIcons": true, "iconSize": 18, "iconColor": "#a5b4fc", "showSearch": true, "showQuickActions": true}, "buttons": [{"id": "btn-publish", "label": "เผยแพร่ (Publish)", "visible": true, "bg": "#10b981", "color": "#ffffff", "radius": 10, "width": "auto", "height": 38, "position": "header", "icon": "🚀", "selector": "#btnPublish"}, {"id": "btn-preview", "label": "ดูตัวอย่าง (Preview)", "visible": true, "bg": "#6366f1", "color": "#ffffff", "radius": 10, "width": "auto", "height": 38, "position": "header", "icon": "👁️", "selector": "#btnPreview"}, {"id": "btn-backup", "label": "สำรองข้อมูล", "visible": true, "bg": "#0ea5e9", "color": "#ffffff", "radius": 10, "width": "auto", "height": 38, "position": "toolbar", "icon": "💾", "selector": "#btnQuickBackup"}, {"id": "btn-reset", "label": "คืนค่าเริ่มต้น", "visible": true, "bg": "#ef4444", "color": "#ffffff", "radius": 10, "width": "auto", "height": 38, "position": "toolbar", "icon": "♻️", "selector": "#btnResetDefault"}], "features": {"aiCompanion": true, "aiVision": true, "navigation": true, "emergency": true, "community": true, "notifications": true, "popup": true, "search": true, "export": true, "import": true}, "widgets": [{"id": "w-users", "title": "ผู้ใช้งานทั้งหมด", "type": "stat", "value": "12,480", "visible": true, "size": "sm", "color": "#6366f1"}, {"id": "w-active", "title": "ออนไลน์ขณะนี้", "type": "stat", "value": "342", "visible": true, "size": "sm", "color": "#10b981"}, {"id": "w-ai", "title": "คำขอ AI วันนี้", "type": "stat", "value": "4,915", "visible": true, "size": "sm", "color": "#f59e0b"}, {"id": "w-chart", "title": "กราฟสถิติการใช้งาน 7 วัน", "type": "chart", "visible": true, "size": "lg", "color": "#6366f1"}, {"id": "w-table", "title": "ตารางกิจกรรมล่าสุด", "type": "table", "visible": true, "size": "lg", "color": "#0ea5e9"}], "maintenance": {"enabled": false, "title": "ระบบกำลังปิดปรับปรุงชั่วคราว", "message": "ทีมงานกำลังอัปเกรดประสิทธิภาพระบบ LIFE FOR ALL ขออภัยในความไม่สะดวก", "schedule": "02:00 - 03:00 น."}, "system": {"cacheTtl": 300, "autoSave": true, "apiTimeout": 15000, "emailSender": "noreply@lifeforall.org", "apiEndpoint": "https://script.google.com/a/macros/streetrat.ac.th/s/AKfycbzhnbFdFNV5E6JaECxsa4V3lMGZaMi9qOXM2AV8LllbkfskmfNiLOsi3aKCoIGQxK6Q/exec"}};
+DEFAULT_CFG.menus = ALL_MENUS;
+DEFAULT_CFG.users = [
+  { id:'U-001', name:'Super Admin', email:'superadmin@lifeforall.org', role:'superadmin', status:'active', lastLogin:'2026-12-07 10:15' },
+  { id:'U-002', name:'Admin Staff', email:'admin@lifeforall.org', role:'admin', status:'active', lastLogin:'2026-12-07 09:40' },
+  { id:'U-003', name:'Content Manager', email:'manager@lifeforall.org', role:'manager', status:'active', lastLogin:'2026-12-06 18:22' },
+  { id:'U-004', name:'Member Demo', email:'user@lifeforall.org', role:'user', status:'suspended', lastLogin:'2026-12-01 14:05' }
+];
+DEFAULT_CFG.rolePerms = {
+  superadmin: { view:true, create:true, edit:true, delete:true, approve:true },
+  admin:      { view:true, create:true, edit:true, delete:false, approve:true },
+  manager:    { view:true, create:true, edit:true, delete:false, approve:false },
+  user:       { view:true, create:false, edit:false, delete:false, approve:false }
+};
+
+let state = loadState();
+let activeTab = 'overview';
+let undoStack = [];
+let redoStack = [];
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {
+    config: structuredClone(DEFAULT_CFG),
+    version: 1,
+    status: 'PUBLISHED',
+    versions: [{ id:'VER-INIT', version:1, note:'ค่าเริ่มต้นระบบ (Initial)', by:'system', at:new Date().toLocaleString('th-TH'), config: structuredClone(DEFAULT_CFG) }],
+    backups: [],
+    logs: [{ at:new Date().toLocaleString('th-TH'), actor:'superadmin', action:'INIT', detail:'เริ่มต้นระบบ Super Admin Control v3.0' }]
+  };
+}
+
+function persist(action, detail) {
+  if (action) {
+    state.logs.unshift({ at:new Date().toLocaleString('th-TH'), actor:currentRole(), action, detail });
+    state.logs = state.logs.slice(0, 100);
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  applyLiveStyles();
+}
+
+function mutate(fn, action, detail) {
+  undoStack.push(JSON.stringify(state.config));
+  if (undoStack.length > 30) undoStack.shift();
+  redoStack = [];
+  fn(state.config);
+  state.status = 'DRAFT';
+  persist(action, detail);
+  renderAll();
+}
+
+function undo() {
+  if (!undoStack.length) return toast('ไม่มีรายการให้ Undo', '#f59e0b');
+  redoStack.push(JSON.stringify(state.config));
+  state.config = JSON.parse(undoStack.pop());
+  persist('UNDO', 'ย้อนกลับการแก้ไขล่าสุด');
+  renderAll();
+  toast('Undo เรียบร้อย');
+}
+
+function redo() {
+  if (!redoStack.length) return toast('ไม่มีรายการให้ Redo', '#f59e0b');
+  undoStack.push(JSON.stringify(state.config));
+  state.config = JSON.parse(redoStack.pop());
+  persist('REDO', 'ทำซ้ำการแก้ไข');
+  renderAll();
+  toast('Redo เรียบร้อย');
+}
+
+function currentRole() {
+  return document.getElementById('roleSimulator').value;
+}
+
+function applyLiveStyles() {
+  const c = state.config;
+  const r = document.documentElement;
+  r.setAttribute('data-theme', c.theme.mode || 'dark');
+  r.style.setProperty('--primary', c.theme.primaryColor);
+  r.style.setProperty('--accent', c.theme.accentColor || '#10b981');
+  r.style.setProperty('--sidebar-w', (c.layout.sidebarWidth || 270) + 'px');
+  r.style.setProperty('--gap', (c.layout.gap || 16) + 'px');
+  r.style.setProperty('--icon-size', (c.ui.iconSize || 18) + 'px');
+  r.style.setProperty('--icon-color', c.ui.iconColor || '#a5b4fc');
+  document.body.style.fontFamily = c.theme.fontFamily;
+  r.style.fontSize = (c.theme.fontSize || 15) + 'px';
+  document.getElementById('brandTitle').textContent = c.theme.logoText || 'LIFE FOR ALL';
+  document.title = c.theme.siteName || 'LIFE FOR ALL';
+
+  document.getElementById('appHeader').style.display = c.layout.showHeader ? 'flex' : 'none';
+  document.getElementById('appSidebar').style.display = c.layout.showSidebar ? 'block' : 'none';
+  document.getElementById('appFooter').style.display = c.layout.showFooter ? 'flex' : 'none';
+  document.getElementById('emergencyRestore').style.display = (!c.layout.showHeader || !c.layout.showSidebar) ? 'inline-flex' : 'none';
+  document.body.classList.toggle('hide-icons', !c.ui.showIcons);
+  document.getElementById('menuSearch').style.display = c.ui.showSearch ? 'block' : 'none';
+  document.getElementById('verLabel').textContent = 'v' + state.version;
+  const pill = document.getElementById('statusPill');
+  pill.textContent = state.status;
+  pill.className = 'pill ' + (state.status === 'PUBLISHED' ? 'ok' : 'warn');
+}
+
+function restoreLayoutVisibility() {
+  mutate(c => { c.layout.showHeader = true; c.layout.showSidebar = true; c.layout.showFooter = true; }, 'EMERGENCY_RESTORE', 'กู้คืนการแสดง Header/Sidebar/Footer');
+  toast('กู้คืนแถบนำทางเรียบร้อย');
+}
+
+function renderSidebar() {
+  const role = currentRole();
+  const q = (document.getElementById('menuSearch').value || '').toLowerCase();
+  const el = document.getElementById('sidebarMenu');
+  el.innerHTML = state.config.menus
+    .filter(m => m.visible && m.roles.includes(role) && m.label.toLowerCase().includes(q))
+    .map(m => `<div class="nav-item ${activeTab===m.id?'active':''}" onclick="selectTab('${m.id}')">
+      <span class="nav-icon">${m.icon}</span><span>${m.label}</span>
+    </div>`).join('');
+}
+
+function selectTab(id) { activeTab = id; renderAll(); }
+
+function renderAll() {
+  applyLiveStyles();
+  renderSidebar();
+  const main = document.getElementById('appMain');
+  const c = state.config;
+  const views = {
+    overview: () => `
+      <div class="between" style="margin-bottom:14px">
+        <div><h2 style="margin:0">📊 Overview Dashboard</h2><div class="muted">ศูนย์ควบคุมระบบกลาง LIFE FOR ALL — ทุกการตั้งค่ามีผลทันที</div></div>
+        <div class="row">
+          <button class="btn btn-ghost" onclick="createBackup('Manual Backup')">💾 สำรองข้อมูลด่วน</button>
+          <button class="btn btn-danger" onclick="resetDefault()">♻️ คืนค่าเริ่มต้น</button>
+        </div>
+      </div>
+      <div class="grid grid-3">
+        ${c.widgets.filter(w=>w.visible && w.type==='stat').map(w=>`
+          <div class="card" style="border-top:3px solid ${w.color}">
+            <div class="muted">${w.title}</div>
+            <div class="stat-val">${w.value}</div>
+          </div>`).join('')}
+      </div>
+      ${c.widgets.find(w=>w.id==='w-chart' && w.visible) ? `
+      <div class="card">
+        <b>📈 กราฟสถิติการใช้งาน 7 วันล่าสุด</b>
+        <div class="bar-chart" style="margin-bottom:20px">
+          ${[42,68,55,89,76,95,84].map((v,i)=>`<div class="bar" style="height:${v}%;background:${c.theme.primaryColor}"><span>D${i+1}</span></div>`).join('')}
+        </div>
+      </div>` : ''}
+      ${c.widgets.find(w=>w.id==='w-table' && w.visible) ? `
+      <div class="card">
+        <b>📜 กิจกรรมล่าสุดในระบบ</b>
+        <table><thead><tr><th>เวลา</th><th>ผู้ดำเนินการ</th><th>คำสั่ง</th><th>รายละเอียด</th></tr></thead>
+        <tbody>${state.logs.slice(0,6).map(l=>`<tr><td>${l.at}</td><td><span class="pill">${l.actor}</span></td><td>${l.action}</td><td>${l.detail}</td></tr>`).join('')}</tbody></table>
+      </div>` : ''}
+    `,
+    ui: () => `
+      <h2>🎛️ UI Customization Control Center</h2>
+      <div class="card">
+        ${toggleHtml('แสดง Header ด้านบน', c.layout.showHeader, "mutate(x=>x.layout.showHeader=!x.layout.showHeader,'UI','สลับการแสดง Header')")}
+        ${toggleHtml('แสดง Sidebar ด้านซ้าย', c.layout.showSidebar, "mutate(x=>x.layout.showSidebar=!x.layout.showSidebar,'UI','สลับการแสดง Sidebar')")}
+        ${toggleHtml('แสดง Footer ด้านล่าง', c.layout.showFooter, "mutate(x=>x.layout.showFooter=!x.layout.showFooter,'UI','สลับการแสดง Footer')")}
+        ${toggleHtml('แสดงไอคอนหน้าเมนูทั้งหมด', c.ui.showIcons, "mutate(x=>x.ui.showIcons=!x.ui.showIcons,'UI','สลับการแสดงไอคอน')")}
+        ${toggleHtml('แสดงช่องค้นหาเมนู', c.ui.showSearch, "mutate(x=>x.ui.showSearch=!x.ui.showSearch,'UI','สลับช่องค้นหา')")}
+      </div>
+    `,
+    buttons: () => `
+      <div class="between"><h2>🔘 Button Management</h2><button class="btn" onclick="addButton()">＋ เพิ่มปุ่มใหม่</button></div>
+      <div class="card">
+        <table><thead><tr><th>ชื่อปุ่ม</th><th>สีพื้นหลัง</th><th>ความโค้ง (px)</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+        <tbody>${c.buttons.map((b,i)=>`<tr>
+          <td><input type="text" value="${b.label}" onchange="mutate(x=>x.buttons[${i}].label=this.value,'BTN','แก้ชื่อปุ่ม')"></td>
+          <td><input type="color" value="${b.bg}" onchange="mutate(x=>x.buttons[${i}].bg=this.value,'BTN','แก้สีปุ่ม')"></td>
+          <td><input type="number" value="${b.radius}" style="width:80px" onchange="mutate(x=>x.buttons[${i}].radius=+this.value,'BTN','แก้ความโค้งมน')"></td>
+          <td><button class="btn ${b.visible?'btn-success':'btn-ghost'}" onclick="mutate(x=>x.buttons[${i}].visible=!x.buttons[${i}].visible,'BTN','เปิด/ปิดปุ่ม')">${b.visible?'แสดง':'ซ่อน'}</button></td>
+          <td><button class="btn btn-danger" onclick="mutate(x=>x.buttons.splice(${i},1),'BTN','ลบปุ่ม')">ลบ</button></td>
+        </tr>`).join('')}</tbody></table>
+      </div>
+    `,
+    icons: () => `
+      <h2>✨ Icon Management</h2>
+      <div class="card grid grid-2">
+        <div><label class="field">ขนาดไอคอน (px)</label><input type="number" value="${c.ui.iconSize}" onchange="mutate(x=>x.ui.iconSize=+this.value,'ICON','เปลี่ยนขนาดไอคอน')"></div>
+        <div><label class="field">สีไอคอน</label><input type="color" value="${c.ui.iconColor}" onchange="mutate(x=>x.ui.iconColor=this.value,'ICON','เปลี่ยนสีไอคอน')"></div>
+      </div>
+    `,
+    menus: () => `
+      <h2>🗂️ Menu Management (เปิด/ปิด, แก้ไขชื่อ, เปลี่ยนไอคอน, จัดลำดับ)</h2>
+      <div class="card">
+        <table><thead><tr><th>ไอคอน</th><th>ชื่อเมนู</th><th>สถานะ</th><th>จัดลำดับ</th></tr></thead>
+        <tbody>${c.menus.map((m,i)=>`<tr>
+          <td style="width:70px"><input type="text" value="${m.icon}" onchange="mutate(x=>x.menus[${i}].icon=this.value,'MENU','แก้ไอคอนเมนู')"></td>
+          <td><input type="text" value="${m.label}" onchange="mutate(x=>x.menus[${i}].label=this.value,'MENU','แก้ชื่อเมนู')"></td>
+          <td><button class="btn ${m.visible?'btn-success':'btn-ghost'}" onclick="mutate(x=>x.menus[${i}].visible=!x.menus[${i}].visible,'MENU','เปิด/ปิดเมนู')">${m.visible?'แสดง':'ซ่อน'}</button></td>
+          <td class="row">
+            <button class="btn btn-ghost" onclick="moveMenu(${i},-1)">⬆️</button>
+            <button class="btn btn-ghost" onclick="moveMenu(${i},1)">⬇️</button>
+          </td>
+        </tr>`).join('')}</tbody></table>
+      </div>
+    `,
+    layout: () => `
+      <h2>📐 Layout Management</h2>
+      <div class="card grid grid-2">
+        <div><label class="field">ความกว้าง Sidebar (px)</label><input type="number" value="${c.layout.sidebarWidth}" onchange="mutate(x=>x.layout.sidebarWidth=+this.value,'LAYOUT','ปรับความกว้าง Sidebar')"></div>
+        <div><label class="field">ระยะห่างองค์ประกอบ Gap (px)</label><input type="number" value="${c.layout.gap}" onchange="mutate(x=>x.layout.gap=+this.value,'LAYOUT','ปรับระยะห่าง Gap')"></div>
+        <div><label class="field">ความกว้างหน้าจอสูงสุด Max Width (px)</label><input type="number" value="${c.layout.maxWidth}" onchange="mutate(x=>x.layout.maxWidth=+this.value,'LAYOUT','ปรับ Max Width')"></div>
+      </div>
+    `,
+    theme: () => `
+      <h2>🎨 Theme & Appearance</h2>
+      <div class="card grid grid-2">
+        <div><label class="field">ชื่อระบบ (Site Title)</label><input type="text" value="${c.theme.siteName}" onchange="mutate(x=>x.theme.siteName=this.value,'THEME','เปลี่ยนชื่อระบบ')"></div>
+        <div><label class="field">ข้อความโลโก้</label><input type="text" value="${c.theme.logoText}" onchange="mutate(x=>x.theme.logoText=this.value,'THEME','เปลี่ยนโลโก้')"></div>
+        <div><label class="field">โหมดการแสดงผล</label>
+          <select onchange="mutate(x=>x.theme.mode=this.value,'THEME','เปลี่ยน Light/Dark Mode')">
+            <option value="dark" ${c.theme.mode==='dark'?'selected':''}>🌙 Dark Mode</option>
+            <option value="light" ${c.theme.mode==='light'?'selected':''}>☀️ Light Mode</option>
+          </select>
+        </div>
+        <div><label class="field">สีหลัก (Primary Color)</label><input type="color" value="${c.theme.primaryColor}" onchange="mutate(x=>x.theme.primaryColor=this.value,'THEME','เปลี่ยนสี Primary')"></div>
+        <div><label class="field">ขนาดตัวอักษรพื้นฐาน (px)</label><input type="number" value="${c.theme.fontSize}" onchange="mutate(x=>x.theme.fontSize=+this.value,'THEME','เปลี่ยนขนาดตัวอักษร')"></div>
+        <div><label class="field">ชุดฟอนต์</label>
+          <select onchange="mutate(x=>x.theme.fontFamily=this.value,'THEME','เปลี่ยนฟอนต์')">
+            <option value="'Prompt', 'Sarabun', sans-serif" ${c.theme.fontFamily.includes('Prompt')?'selected':''}>Prompt (ทันสมัย)</option>
+            <option value="'Sarabun', sans-serif" ${c.theme.fontFamily.startsWith("'Sarabun'")?'selected':''}>Sarabun (ทางการ)</option>
+            <option value="system-ui, sans-serif" ${c.theme.fontFamily.includes('system-ui')?'selected':''}>System UI</option>
+          </select>
+        </div>
+      </div>
+    `,
+    features: () => `
+      <h2>🧩 Feature Management (เปิด/ปิด โมดูลระบบจริง)</h2>
+      <div class="card">
+        ${Object.keys(c.features).map(k => toggleHtml('โมดูล / ฟังก์ชัน: ' + k, c.features[k], `mutate(x=>x.features['${k}']=!x.features['${k}'],'FEATURE','สลับฟังก์ชัน ${k}')`)).join('')}
+      </div>
+    `,
+    widgets: () => `
+      <h2>📦 Widget Management</h2>
+      <div class="card">
+        ${c.widgets.map((w,i)=>toggleHtml(`${w.title} (${w.type})`, w.visible, `mutate(x=>x.widgets[${i}].visible=!x.widgets[${i}].visible,'WIDGET','สลับ Widget ${w.title}')`)).join('')}
+      </div>
+    `,
+    users: () => `
+      <div class="between"><h2>👥 User Management</h2><button class="btn" onclick="addUser()">＋ เพิ่มผู้ใช้งาน</button></div>
+      <div class="card">
+        <table><thead><tr><th>ชื่อ</th><th>อีเมล</th><th>บทบาท</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+        <tbody>${c.users.map((u,i)=>`<tr>
+          <td>${u.name}</td><td>${u.email}</td>
+          <td><select onchange="mutate(x=>x.users[${i}].role=this.value,'USER','เปลี่ยนบทบาท ${u.email}')">
+            ${['superadmin','admin','manager','user'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${r}</option>`).join('')}
+          </select></td>
+          <td><span class="pill ${u.status==='active'?'ok':'err'}">${u.status}</span></td>
+          <td><button class="btn btn-ghost" onclick="mutate(x=>x.users[${i}].status=x.users[${i}].status==='active'?'suspended':'active','USER','เปลี่ยนสถานะบัญชี')">${u.status==='active'?'ระงับ':'ปลดระงับ'}</button></td>
+        </tr>`).join('')}</tbody></table>
+      </div>
+    `,
+    roles: () => `
+      <h2>🔐 Role & Permission Matrix</h2>
+      <div class="card">
+        <table><thead><tr><th>บทบาท</th><th>ดู (View)</th><th>เพิ่ม (Create)</th><th>แก้ไข (Edit)</th><th>ลบ (Delete)</th><th>อนุมัติ (Approve)</th></tr></thead>
+        <tbody>${Object.keys(c.rolePerms).map(role=>`<tr>
+          <td><b>${role.toUpperCase()}</b></td>
+          ${['view','create','edit','delete','approve'].map(p=>`<td><input type="checkbox" ${c.rolePerms[role][p]?'checked':''} ${role==='superadmin'?'disabled':''} onchange="mutate(x=>x.rolePerms['${role}']['${p}']=this.checked,'PERM','แก้สิทธิ์ ${role}.${p}')"></td>`).join('')}
+        </tr>`).join('')}</tbody></table>
+      </div>
+    `,
+    sysconfig: () => `
+      <h2>⚙️ System Configuration</h2>
+      <div class="card grid grid-2">
+        <div><label class="field">Cache TTL (วินาที)</label><input type="number" value="${c.system.cacheTtl}" onchange="mutate(x=>x.system.cacheTtl=+this.value,'SYS','แก้ Cache TTL')"></div>
+        <div><label class="field">API Timeout (ms)</label><input type="number" value="${c.system.apiTimeout}" onchange="mutate(x=>x.system.apiTimeout=+this.value,'SYS','แก้ API Timeout')"></div>
+        <div><label class="field">อีเมลผู้ส่งระบบ</label><input type="text" value="${c.system.emailSender}" onchange="mutate(x=>x.system.emailSender=this.value,'SYS','แก้อีเมลผู้ส่ง')"></div>
+      </div>
+    `,
+    api: () => `
+      <h2>🔌 API Management</h2>
+      <div class="card">
+        <label class="field">Google Apps Script Web App URL (/exec)</label>
+        <input type="text" value="${c.system.apiEndpoint}" onchange="mutate(x=>x.system.apiEndpoint=this.value,'API','อัปเดต API Endpoint')">
+        <div class="row" style="margin-top:12px">
+          <button class="btn" onclick="syncFromServer()">🔍 ทดสอบเชื่อมต่อ API</button>
+        </div>
+      </div>
+    `,
+    notif: () => `
+      <h2>🔔 Notification Settings</h2>
+      <div class="card">
+        ${toggleHtml('เปิดระบบแจ้งเตือนทั้งหมด', c.features.notifications, "mutate(x=>x.features.notifications=!x.features.notifications,'NOTIF','สลับการแจ้งเตือน')")}
+        ${toggleHtml('เปิด Popup ประกาศหน้าเว็บ', c.features.popup, "mutate(x=>x.features.popup=!x.features.popup,'NOTIF','สลับ Popup')")}
+      </div>
+    `,
+    backup: () => `
+      <div class="between"><h2>💾 Backup & Restore</h2>
+        <div class="row">
+          <button class="btn" onclick="createBackup('Manual Backup')">＋ สร้างจุดสำรองใหม่</button>
+          <button class="btn btn-ghost" onclick="exportConfigJson()">📥 ดาวน์โหลด JSON</button>
+        </div>
+      </div>
+      <div class="card">
+        ${state.backups.length ? `<table><thead><tr><th>รหัส</th><th>ชื่อจุดสำรอง</th><th>เวลา</th><th>กู้คืน</th></tr></thead>
+        <tbody>${state.backups.map((b,i)=>`<tr><td>${b.id}</td><td>${b.label}</td><td>${b.at}</td>
+          <td><button class="btn btn-warn" onclick="restoreBackup(${i})">♻️ กู้คืน</button></td></tr>`).join('')}</tbody></table>` : '<div class="muted">ยังไม่มีจุดสำรองข้อมูล</div>'}
+      </div>
+    `,
+    logs: () => `
+      <h2>📜 System Logs</h2>
+      <div class="card">
+        <table><thead><tr><th>เวลา</th><th>ผู้ดำเนินการ</th><th>Action</th><th>รายละเอียด</th></tr></thead>
+        <tbody>${state.logs.map(l=>`<tr><td>${l.at}</td><td>${l.actor}</td><td><span class="pill">${l.action}</span></td><td>${l.detail}</td></tr>`).join('')}</tbody></table>
+      </div>
+    `,
+    versions: () => `
+      <h2>🕒 Version History (ย้อนกลับเวอร์ชันได้ทันที)</h2>
+      <div class="card">
+        <table><thead><tr><th>เวอร์ชัน</th><th>หมายเหตุ</th><th>ผู้เผยแพร่</th><th>เวลา</th><th>ดำเนินการ</th></tr></thead>
+        <tbody>${state.versions.map((v,i)=>`<tr><td><b>v${v.version}</b></td><td>${v.note}</td><td>${v.by}</td><td>${v.at}</td>
+          <td><button class="btn btn-warn" onclick="rollbackVersion(${i})">⏪ Rollback</button></td></tr>`).join('')}</tbody></table>
+      </div>
+    `,
+    maintenance: () => `
+      <h2>🛠️ Maintenance Mode</h2>
+      <div class="card">
+        ${toggleHtml('เปิดโหมดปิดปรับปรุงระบบ (Maintenance Mode)', c.maintenance.enabled, "mutate(x=>x.maintenance.enabled=!x.maintenance.enabled,'MAINT','สลับ Maintenance Mode')")}
+        <div style="margin-top:12px"><label class="field">หัวข้อแจ้งปิดปรับปรุง</label><input type="text" value="${c.maintenance.title}" onchange="mutate(x=>x.maintenance.title=this.value,'MAINT','แก้หัวข้อ Maintenance')"></div>
+        <div style="margin-top:12px"><label class="field">ข้อความชี้แจง</label><textarea rows="3" onchange="mutate(x=>x.maintenance.message=this.value,'MAINT','แก้ข้อความ Maintenance')">${c.maintenance.message}</textarea></div>
+        <div style="margin-top:12px"><label class="field">ช่วงเวลาปิดปรับปรุง</label><input type="text" value="${c.maintenance.schedule}" onchange="mutate(x=>x.maintenance.schedule=this.value,'MAINT','แก้เวลา Maintenance')"></div>
+      </div>
+    `
+  };
+  main.innerHTML = (views[activeTab] || views.overview)();
+}
+
+function toggleHtml(label, checked, onclickCode) {
+  return `<div class="toggle-row"><span>${label}</span><button class="btn ${checked?'btn-success':'btn-ghost'}" onclick="${onclickCode}">${checked?'เปิดใช้งาน (ON)':'ปิด (OFF)'}</button></div>`;
+}
+
+function addButton() {
+  mutate(c => c.buttons.push({ id:'btn-'+Date.now(), label:'ปุ่มใหม่', visible:true, bg:'#6366f1', color:'#ffffff', radius:10 }), 'BTN', 'เพิ่มปุ่มใหม่');
+}
+
+function addUser() {
+  const email = prompt('ระบุอีเมลผู้ใช้งานใหม่:');
+  if (!email) return;
+  mutate(c => c.users.push({ id:'U-'+Date.now().toString().slice(-3), name:email.split('@')[0], email, role:'user', status:'active', lastLogin:'-' }), 'USER', 'เพิ่มผู้ใช้ ' + email);
+}
+
+function moveMenu(idx, dir) {
+  const target = idx + dir;
+  if (target < 0 || target >= state.config.menus.length) return;
+  mutate(c => { const tmp = c.menus[idx]; c.menus[idx] = c.menus[target]; c.menus[target] = tmp; }, 'MENU', 'จัดลำดับเมนูใหม่');
+}
+
+function createBackup(label) {
+  state.backups.unshift({ id:'BKP-'+Date.now().toString().slice(-5), label, at:new Date().toLocaleString('th-TH'), config:structuredClone(state.config) });
+  persist('BACKUP', 'สร้างจุดสำรอง: ' + label);
+  renderAll();
+  toast('สำรองข้อมูลเรียบร้อย');
+}
+
+function restoreBackup(i) {
+  if (!confirm('ยืนยันกู้คืนการตั้งค่าจากจุดสำรองนี้?')) return;
+  state.config = structuredClone(state.backups[i].config);
+  persist('RESTORE', 'กู้คืนจาก ' + state.backups[i].id);
+  renderAll();
+  toast('กู้คืนข้อมูลเรียบร้อย');
+}
+
+function saveDraft() {
+  state.status = 'DRAFT';
+  persist('SAVE_DRAFT', 'บันทึกฉบับร่างเรียบร้อย');
+  renderAll();
+  toast('บันทึก Draft เรียบร้อย');
+}
+
+function publishConfig() {
+  if (!confirm('ยืนยันเผยแพร่การตั้งค่า (Publish) ขึ้นระบบจริง? ระบบจะสำรองเวอร์ชันเดิมให้อัตโนมัติ')) return;
+  createBackup('Auto-Backup ก่อนเผยแพร่ v' + (state.version + 1));
+  state.version += 1;
+  state.status = 'PUBLISHED';
+  state.versions.unshift({ id:'VER-'+Date.now(), version:state.version, note:'เผยแพร่การตั้งค่า v'+state.version, by:currentRole(), at:new Date().toLocaleString('th-TH'), config:structuredClone(state.config) });
+  localStorage.setItem(PUBLISHED_KEY, JSON.stringify(state.config));
+  persist('PUBLISH', 'เผยแพร่เวอร์ชัน v' + state.version);
+  renderAll();
+  toast('🚀 Publish เวอร์ชัน v' + state.version + ' สำเร็จ!');
+}
+
+function rollbackVersion(i) {
+  if (!confirm('ยืนยันย้อนกลับไปใช้เวอร์ชัน v' + state.versions[i].version + '?')) return;
+  state.config = structuredClone(state.versions[i].config);
+  persist('ROLLBACK', 'ย้อนกลับไปยัง v' + state.versions[i].version);
+  renderAll();
+  toast('ย้อนกลับเวอร์ชันเรียบร้อย');
+}
+
+function resetDefault() {
+  if (!confirm('ยืนยันคืนค่าเริ่มต้นทั้งหมด?')) return;
+  createBackup('Auto-Backup ก่อน Reset');
+  state.config = structuredClone(DEFAULT_CFG);
+  persist('RESET', 'คืนค่าเริ่มต้นระบบ');
+  renderAll();
+  toast('คืนค่าเริ่มต้นเรียบร้อย');
+}
+
+function openPreview() {
+  const c = state.config;
+  document.getElementById('previewFrame').innerHTML = `
+    <div style="padding:14px 18px;background:${c.theme.primaryColor};color:#fff;display:${c.layout.showHeader?'flex':'none'};justify-content:space-between;align-items:center">
+      <b>${c.theme.logoText}</b><span>Preview Mode</span>
+    </div>
+    <div style="display:flex;min-height:380px">
+      <div style="width:190px;padding:12px;border-right:1px solid var(--border);display:${c.layout.showSidebar?'block':'none'}">
+        ${c.menus.filter(m=>m.visible).slice(0,8).map(m=>`<div style="padding:6px 0;font-size:13px">${c.ui.showIcons?m.icon+' ':''}${m.label}</div>`).join('')}
+      </div>
+      <div style="flex:1;padding:18px">
+        <h3 style="margin-top:0">${c.theme.siteName}</h3>
+        <div class="row" style="margin-bottom:14px">
+          ${c.buttons.filter(b=>b.visible).map(b=>`<button style="border:none;padding:8px 14px;background:${b.bg};color:${b.color};border-radius:${b.radius}px">${b.label}</button>`).join('')}
+        </div>
+        ${c.maintenance.enabled ? `<div class="card" style="border-color:#ef4444">🛠️ <b>Maintenance Mode กำลังเปิดใช้งาน:</b> ${c.maintenance.title}</div>` : '<div class="muted">สถานะหน้าเว็บปกติ • พร้อมเผยแพร่</div>'}
+      </div>
+    </div>
+  `;
+  document.getElementById('previewModal').classList.add('open');
+}
+function closePreview() { document.getElementById('previewModal').classList.remove('open'); }
+function setPreviewWidth(w) { document.getElementById('previewFrame').style.width = w; }
+
+function exportConfigJson() {
+  const blob = new Blob([JSON.stringify(state.config, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'lifeforall-superadmin-config-v' + state.version + '.json';
+  a.click();
+  toast('ดาวน์โหลดไฟล์ Config JSON เรียบร้อย');
+}
+
+async function syncFromServer() {
+  const url = state.config.system.apiEndpoint || window.__API_URL__;
+  if (!url) return toast('ยังไม่ได้ตั้งค่า API URL', '#ef4444');
+  try {
+    const res = await fetch(url, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({ action:'superadmin.publicConfig' })
+    }).then(r=>r.json());
+    if (res && res.ok) {
+      document.getElementById('syncInfo').textContent = 'เชื่อมต่อ Apps Script สำเร็จ (v' + (res.data.version || 0) + ')';
+      toast('เชื่อมต่อ Apps Script API สำเร็จ');
+    } else {
+      toast('API ตอบกลับ: ' + (res.error || 'ไม่สำเร็จ'), '#f59e0b');
+    }
+  } catch(e) {
+    toast('ไม่สามารถเชื่อมต่อ API ได้ (กำลังทำงานแบบ Local Mode)', '#f59e0b');
+  }
+}
+
+function toast(msg, bg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = bg || '#10b981';
+  t.style.display = 'block';
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.style.display = 'none', 2600);
+}
+
+document.getElementById('roleSimulator').addEventListener('change', () => {
+  activeTab = 'overview';
+  renderAll();
+});
+
+renderAll();
+</script>
+</body>
+</html>

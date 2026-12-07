@@ -6,7 +6,7 @@
        วางลิงก์เว็บแอปของ Apps Script ที่ลงท้ายด้วย /exec ระหว่างเครื่องหมาย ' '
        ดูลิงก์ได้ที่ Apps Script → การทำให้ใช้งานได้ → จัดการการทำให้ใช้งานได้
        ================================================================ -->
-  <script>window.__API_URL__ = 'https://script.google.com/macros/s/AKfycbz3Oyswr2QCJotfKuwMHwxVYZZIZT2X0m49jQYCXdsWnpjcGszNGfw6g_T5x-rwnjZodg/exec';</script>
+  <script>window.__API_URL__ = 'https://script.google.com/a/macros/streetrat.ac.th/s/AKfycbzhnbFdFNV5E6JaECxsa4V3lMGZaMi9qOXM2AV8LllbkfskmfNiLOsi3aKCoIGQxK6Q/exec';</script>
 
     <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,7 +17,7 @@
   <!-- ฟอนต์ไทยอ่านง่าย -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 
   <!-- Bootstrap 5 + Icons + SweetAlert2 -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -602,6 +602,226 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   .caption-live { font-size: 1.45rem; }
 }
 
+
+/* ==========================================================================
+   UI v2 — โทนสดใส อบอุ่น เข้าถึงง่าย (ทับค่าเดิมด้านบน)
+   ทุกสีใช้ตัวแปรเดียวกับระบบเดิม → โหมดมืด / สีตัดกันสูง / สีจากหลังบ้าน ยังทำงานครบ
+   ========================================================================== */
+:root {
+  --topbar-h: 78px;
+  --sun: #ffc94d;
+  --tint-purple: #efeaff; --tint-orange: #fff1e6; --tint-green: #e8f6ef; --tint-blue: #e7f0fd; --tint-yellow: #fff4db;
+}
+/* โทนสีอบอุ่นใช้เฉพาะโหมดสว่างปกติ (ไม่ทับโหมดมืด / สีตัดกันสูง) */
+:root:not([data-theme="dark"]):not([data-contrast="high"]) {
+  --lfa-purple: #4b2fc9;
+  --lfa-violet: #5b3fd9;
+  --grad: linear-gradient(135deg, #4b2fc9 0%, #5b3fd9 100%);
+  --grad-soft: #f6f2ff;
+  --bg: #fbf8f3;
+  --surface: #ffffff;
+  --surface-2: #f6f2ff;
+  --text: #1f1a3d;
+  --muted: #5e5679;
+  --border: #ece6dc;
+  --sun: #ffc94d;
+  --tint-purple: #efeaff; --tint-orange: #fff1e6; --tint-green: #e8f6ef; --tint-blue: #e7f0fd; --tint-yellow: #fff4db;
+  --topbar-h: 78px;
+  --shadow: 0 6px 22px rgba(75, 47, 201, .08);
+  --shadow-lg: 0 16px 40px rgba(75, 47, 201, .14);
+}
+[data-theme="dark"] {
+  --sun: #ffd166;
+  --tint-purple: #262052; --tint-orange: #3a2418; --tint-green: #173628; --tint-blue: #172a4a; --tint-yellow: #3a2f12;
+}
+[data-contrast="high"] {
+  --sun: #ffd400;
+  --tint-purple: #000; --tint-orange: #000; --tint-green: #000; --tint-blue: #000; --tint-yellow: #000;
+}
+h1, h2, h3, .h1, .h2, .h3, .h4, .menu-title, .qc-title, .brand-name, .page-header h1, .card-lfa-title {
+  font-family: 'Prompt', 'Sarabun', 'Noto Sans Thai', sans-serif; letter-spacing: .1px;
+}
+.card-lfa { border: 1px solid var(--border); box-shadow: var(--shadow); border-radius: 24px; }
+.btn-lfa { box-shadow: 0 8px 18px rgba(75, 47, 201, .22); }
+
+/* ---------- Topbar + แถบสั่งงานด้วยเสียง ---------- */
+.topbar { gap: 1rem; padding: 0 1.25rem; }
+.topbar .brand .brand-logo { width: 44px; height: 44px; border-radius: 14px; overflow: hidden; display: inline-flex; flex-shrink: 0; }
+.topbar .brand .brand-logo img { width: 100%; height: 100%; object-fit: cover; }
+.topbar .brand-name { font-size: 1.2rem; white-space: nowrap; }
+.voice-bar {
+  flex: 1 1 auto; max-width: 560px; margin: 0 auto; min-height: 54px; display: flex; align-items: center; gap: .75rem;
+  padding: 0 .6rem 0 .45rem; border-radius: 999px; border: 2px solid var(--border); background: var(--surface-2);
+  color: var(--text); font-weight: 600; text-align: left; cursor: pointer; min-width: 0;
+}
+.voice-bar:hover { border-color: var(--lfa-violet); }
+.voice-bar-mic { width: 42px; height: 42px; border-radius: 50%; background: var(--lfa-purple); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.15rem; }
+.voice-bar-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.voice-bar.listening { border-color: #c2410c; background: var(--tint-orange); }
+.voice-bar.listening .voice-bar-mic { background: #c2410c; animation: micPulse 1.2s ease infinite; }
+.voice-bar.listening .voice-bar-text { color: var(--text); }
+@keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(194, 65, 12, .45); } 50% { box-shadow: 0 0 0 10px rgba(194, 65, 12, 0); } }
+.btn-labeled { width: auto !important; padding-inline: .9rem; display: inline-flex; align-items: center; gap: .45rem; }
+.btn-labeled .top-label { font-size: .95rem; }
+[data-contrast="high"] .voice-bar { background: #000; border: 3px solid #ffd400; color: #ffd400; }
+[data-contrast="high"] .voice-bar-text { color: #ffd400; }
+[data-contrast="high"] .voice-bar-mic { background: #ffd400; color: #000; }
+@media (max-width: 1199.98px) { .btn-labeled .top-label { display: none; } .btn-labeled { width: var(--tap) !important; justify-content: center; padding: 0; } }
+@media (max-width: 767.98px) {
+  .voice-bar { max-width: none; min-height: 48px; }
+  .voice-bar-text { font-size: .9rem; }
+  .topbar { gap: .5rem; padding: 0 .6rem; }
+  #topA11yBtn { display: none; }
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar { padding-top: 1.1rem; }
+.side-profile { background: var(--surface-2); border-radius: 20px; padding: .7rem; margin: 0 .25rem .5rem; }
+.side-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--sun); color: #3a2600; display: inline-flex; align-items: center; justify-content: center; font-family: 'Prompt', sans-serif; font-weight: 700; font-size: 1.25rem; flex-shrink: 0; }
+.nav-lfa .nav-btn { border-radius: 16px; font-size: 1.02rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-lfa .nav-btn[aria-current="page"] { background: var(--lfa-purple); box-shadow: 0 6px 14px rgba(75, 47, 201, .25); }
+.nav-lfa .nav-group { text-transform: none; font-size: .85rem; letter-spacing: 0; }
+[data-contrast="high"] .side-profile { background: #000; border: 2px solid #ffd400; }
+.min-w-0 { min-width: 0; }
+[data-theme="dark"] #homeServiceAlert { background: #3a2418; color: #fed7aa; border-color: #7c3a12; }
+[data-contrast="high"] #homeServiceAlert { background: #000; color: #fff; border: 2px solid #ffd400; }
+.side-profile .text-truncate { max-width: 100%; }
+[data-contrast="high"] .side-profile, [data-contrast="high"] .side-profile .text-muted-lfa { color: #fff; }
+[data-contrast="high"] #sideUserMode { color: #ffd400; }
+
+/* ---------- พื้นที่เนื้อหาใช้ความกว้างเต็มจอ ---------- */
+.main-content { max-width: none; }
+@media (min-width: 992px) { .main-content { padding: 2rem 2.5rem 3rem; } }
+@media (min-width: 1600px) { .main-content > .view { max-width: 1480px; } }
+
+/* ---------- Hero หน้าแรก ---------- */
+.home-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; padding: 2rem 2.2rem; border-radius: 28px; box-shadow: none; }
+.home-hero::after { display: none; }
+.home-hero-text { flex: 1 1 360px; min-width: 0; }
+.home-hero h1 { font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.25; }
+.home-hero .opacity-90 { font-size: 1.15rem; }
+.hero-voice {
+  display: flex; flex-direction: column; align-items: center; gap: .5rem; min-width: 150px; padding: 1.1rem .9rem;
+  border: 0; border-radius: 26px; background: var(--sun); color: #2b1d00; font-family: 'Prompt', sans-serif; font-weight: 700; font-size: 1.15rem;
+  transition: transform .15s ease;
+}
+.hero-voice:hover { transform: translateY(-2px); }
+.hero-voice-circle { width: 68px; height: 68px; border-radius: 50%; background: #fff; color: var(--lfa-purple); display: inline-flex; align-items: center; justify-content: center; font-size: 1.9rem; }
+.hero-voice.listening .hero-voice-circle { color: #c2410c; animation: micPulse 1.2s ease infinite; }
+.welcome-banner .btn-a11y { background: rgba(255, 255, 255, .14); border: 2px solid rgba(255, 255, 255, .45); color: #fff; }
+.welcome-banner .btn-a11y:hover, .welcome-banner .btn-a11y:focus { background: #fff; color: var(--lfa-purple); }
+[data-contrast="high"] .hero-voice { background: #ffd400; color: #000; border: 3px solid #fff; }
+[data-contrast="high"] .hero-voice-circle { background: #000; color: #ffd400; }
+@media (max-width: 575.98px) { .home-hero { padding: 1.4rem; } .hero-voice { flex-direction: row; width: 100%; justify-content: center; min-height: 64px; padding: .5rem 1rem; } .hero-voice-circle { width: 46px; height: 46px; font-size: 1.3rem; } }
+
+/* ---------- เลือกโหมดตามความต้องการ ---------- */
+.mode-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem; }
+.mode-chip {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; min-height: 104px; padding: .85rem .95rem;
+  border-radius: 18px; border: 2px solid var(--border); background: var(--surface); color: var(--text); text-align: left; cursor: pointer;
+}
+.mode-chip i { font-size: 1.5rem; color: var(--lfa-purple); }
+.mode-chip .mc-title { font-family: 'Prompt', sans-serif; font-weight: 700; font-size: 1.05rem; line-height: 1.3; }
+.mode-chip .mc-desc { font-size: .85rem; line-height: 1.4; color: var(--muted); }
+.mode-chip:hover { border-color: var(--lfa-violet); }
+.mode-chip[aria-pressed="true"] { border: 3px solid var(--lfa-purple); background: var(--tint-purple); }
+.mode-chip[aria-pressed="true"]::after { content: "\2713"; position: absolute; top: 8px; right: 10px; width: 26px; height: 26px; border-radius: 50%; background: var(--lfa-purple); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: .9rem; }
+.mode-chip .mc-tag { font-size: .75rem; font-weight: 700; color: #7a4a00; background: var(--tint-yellow); border-radius: 999px; padding: 0 .55rem; margin-top: .15rem; }
+[data-contrast="high"] .mode-chip { background: #000; border-color: #ffd400; color: #fff; }
+[data-contrast="high"] .mode-chip i, [data-contrast="high"] .mode-chip .mc-desc { color: #ffd400; }
+[data-contrast="high"] .mode-chip[aria-pressed="true"] { background: #ffd400; color: #000; }
+[data-contrast="high"] .mode-chip[aria-pressed="true"] i, [data-contrast="high"] .mode-chip[aria-pressed="true"] .mc-desc { color: #000; }
+[data-contrast="high"] .mode-chip .mc-tag { background: #000; color: #ffd400; border: 1px solid #ffd400; }
+.mode-chips-sm { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .5rem; }
+.mode-chips-sm .mode-chip { min-height: 72px; padding: .6rem .7rem; }
+.mode-chips-sm .mc-desc { display: none; }
+
+/* ---------- การ์ด "ใช้บ่อย" ---------- */
+.quick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.quick-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .8rem; min-height: 180px; padding: 1.3rem;
+  border-radius: 24px; border: 2px solid transparent; color: var(--text); text-align: left; cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease;
+}
+.quick-card:hover, .quick-card:focus-visible { transform: translateY(-3px); border-color: var(--lfa-violet); }
+.qc-icon { width: 64px; height: 64px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 1.8rem; }
+.qc-title { font-weight: 700; font-size: 1.25rem; line-height: 1.3; }
+.qc-desc { font-size: .95rem; color: var(--muted); }
+.qc-purple { background: var(--tint-purple); } .qc-purple .qc-icon { background: #4b2fc9; }
+.qc-orange { background: var(--tint-orange); } .qc-orange .qc-icon { background: #c2410c; }
+.qc-green  { background: var(--tint-green); }  .qc-green .qc-icon  { background: #15803d; }
+.qc-blue   { background: var(--tint-blue); }   .qc-blue .qc-icon   { background: #1d5fc9; }
+[data-contrast="high"] .quick-card { background: #000; border: 3px solid #ffd400; }
+[data-contrast="high"] .qc-icon { background: #ffd400 !important; color: #000; }
+[data-contrast="high"] .qc-desc { color: #fff; }
+@media (max-width: 1199.98px) { .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 575.98px) { .quick-grid { gap: .7rem; } .quick-card { min-height: 140px; padding: 1rem; } .qc-icon { width: 52px; height: 52px; font-size: 1.5rem; } .qc-title { font-size: 1.08rem; } .qc-desc { display: none; } }
+
+/* ---------- เมนูทั้งหมด (กะทัดรัด) ---------- */
+.menu-grid-compact { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .8rem; }
+.menu-grid-compact .menu-card { min-height: 0; padding: 1rem .8rem; align-items: center; text-align: center; border-radius: 20px; box-shadow: none; border: 1px solid var(--border); }
+.menu-grid-compact .menu-card .menu-icon { width: 52px; height: 52px; border-radius: 16px; font-size: 1.45rem; }
+.menu-grid-compact .menu-card .menu-desc { display: none; }
+.menu-grid-compact .menu-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+
+/* ---------- หน้าเข้าสู่ระบบ ---------- */
+.auth-screen { background: var(--bg); }
+.auth-screen::before { display: none; }
+.auth-hero { color: var(--text); }
+.auth-hero h1 { color: var(--text); font-size: clamp(2.6rem, 4vw, 3.6rem); }
+.auth-hero .fs-4 { color: var(--muted); }
+.auth-screen .brand-mark { background: var(--lfa-purple); border: 0; border-radius: 24px; overflow: hidden; }
+.a11y-toolbar .btn-a11y { background: var(--surface); color: var(--text); border: 2px solid var(--border); }
+.a11y-toolbar .btn-a11y:hover, .a11y-toolbar .btn-a11y:focus, .a11y-toolbar .btn-a11y[aria-pressed="true"] { background: var(--lfa-purple); color: #fff; border-color: var(--lfa-purple); }
+.a11y-toolbar #authReadPage { background: var(--text); color: var(--surface); border-color: var(--text); }
+.hero-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+.hero-feature { display: flex; gap: .9rem; align-items: flex-start; padding: 1rem 1.1rem; border-radius: 22px; }
+.hero-feature b { display: block; font-family: 'Prompt', sans-serif; font-size: 1.1rem; }
+.hero-feature span span { font-size: .95rem; color: var(--muted); }
+.hf-icon { width: 50px; height: 50px; border-radius: 16px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 1.4rem; }
+.hf-purple { background: var(--tint-purple); } .hf-purple .hf-icon { background: #4b2fc9; }
+.hf-teal { background: #e6f4f6; } .hf-teal .hf-icon { background: #0e7490; }
+.hf-green { background: var(--tint-green); } .hf-green .hf-icon { background: #15803d; }
+.hf-red { background: #fdecec; } .hf-red .hf-icon { background: #c81e1e; }
+[data-theme="dark"] .hf-teal { background: #12343a; } [data-theme="dark"] .hf-red { background: #3d1b1b; }
+.auth-card { border-radius: 30px; box-shadow: var(--shadow-lg); }
+.auth-card .form-control { min-height: 60px; border-radius: 16px; border: 2px solid var(--border); font-size: 1.1rem; }
+.auth-card .input-group .btn { min-width: 64px; }
+.auth-sos { display: flex; gap: .8rem; align-items: center; padding: .9rem 1.1rem; border-radius: 20px; background: var(--tint-yellow); color: var(--text); }
+.auth-sos .sos-dot { width: 46px; height: 46px; border-radius: 50%; background: #c81e1e; color: #fff; font-weight: 800; font-size: .8rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.auth-sos a { font-weight: 800; color: #b91c1c; }
+.auth-modes { padding: 1.1rem; border-radius: 24px; background: var(--surface); border: 1px solid var(--border); }
+#appVersion { color: var(--muted) !important; }
+[data-contrast="high"] .hero-feature, [data-contrast="high"] .auth-sos, [data-contrast="high"] .auth-modes { background: #000; border: 2px solid #ffd400; }
+[data-contrast="high"] .hf-icon { background: #ffd400 !important; color: #000; }
+[data-contrast="high"] .hero-feature span span { color: #fff; }
+[data-contrast="high"] .auth-sos a { color: #ffd400; }
+
+/* ---------- ปุ่ม SOS ---------- */
+.sos-fab { width: 84px !important; height: 84px !important; border: 5px solid var(--surface) !important; font-size: 1.15rem !important; }
+
+/* ==========================================================================
+   โหมดตามประเภทความพิการ (คลาสบน body — ตั้งจาก UIX ใน JavaScript)
+   ========================================================================== */
+/* อ่านง่าย (Dyslexia): ฟอนต์อ่านง่าย ระยะห่างตัวอักษร คำ บรรทัด */
+body.easy-read { font-family: 'Atkinson Hyperlegible', 'Sarabun', 'Noto Sans Thai', sans-serif; letter-spacing: .03em; word-spacing: .16em; line-height: 2; }
+body.easy-read h1, body.easy-read h2, body.easy-read h3, body.easy-read .qc-title, body.easy-read .mc-title, body.easy-read .menu-title { font-family: 'Atkinson Hyperlegible', 'Sarabun', sans-serif; letter-spacing: .02em; }
+body.easy-read p, body.easy-read li { max-width: 72ch; }
+body.easy-read .card-lfa, body.easy-read .welcome-banner { line-height: 2; }
+body.easy-read .text-muted-lfa, body.easy-read .qc-desc, body.easy-read .mc-desc { color: var(--text) !important; }
+/* การเคลื่อนไหว: เป้ากดใหญ่และห่างขึ้น */
+body.ui-mode-move { --tap: 72px; }
+body.ui-mode-move .nav-lfa .nav-btn { min-height: 64px; }
+body.ui-mode-move .quick-grid, body.ui-mode-move .menu-grid { gap: 1.25rem; }
+/* ผู้สูงอายุ: เน้นเมนูด่วน */
+body.ui-mode-old .quick-card { min-height: 200px; }
+body.ui-mode-old .qc-title { font-size: 1.4rem; }
+/* หูหนวก: สัญญาณภาพแทนเสียง */
+body.ui-mode-deaf .swal2-toast { border: 3px solid var(--lfa-purple) !important; font-size: 1.1rem !important; }
+.visual-flash { position: fixed; inset: 0; pointer-events: none; z-index: 5000; border: 10px solid #ffc94d; animation: vflash 1.4s ease 2; }
+@keyframes vflash { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opacity .3s; }
+
 /* ---------- Print ---------- */
 @media print {
   .topbar, .sidebar, .bottom-nav, .sos-fab, .a11y-toolbar, .btn { display: none !important; }
@@ -655,14 +875,13 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
           <div class="auth-hero">
             <div class="brand-mark mb-3" aria-hidden="true"><i class="bi bi-heart-pulse-fill"></i></div>
             <h1 class="display-5 fw-bold mb-2">LIFE FOR ALL</h1>
-            <p class="fs-4 mb-4">แพลตฟอร์ม AI เพื่อให้ทุกคนใช้ชีวิตได้อย่างอิสระและเท่าเทียม</p>
-            <ul class="hero-list list-unstyled">
-              <li><i class="bi bi-eye" aria-hidden="true"></i> AI EYE บรรยายภาพ อ่านป้าย อ่านเอกสาร</li>
-              <li><i class="bi bi-chat-square-heart" aria-hidden="true"></i> สื่อสารด้วยเสียง ข้อความ และข้อความสำเร็จรูป</li>
-              <li><i class="bi bi-signpost-split" aria-hidden="true"></i> ค้นหาสถานที่ที่เข้าถึงได้ และรายงานสิ่งกีดขวาง</li>
-              <li><i class="bi bi-life-preserver" aria-hidden="true"></i> ปุ่ม SOS ส่งตำแหน่งถึงผู้ติดต่อฉุกเฉิน</li>
-              <li><i class="bi bi-alarm" aria-hidden="true"></i> เตือนกินยา นัดหมาย และผู้ช่วยชีวิตประจำวัน</li>
-            </ul>
+            <p class="fs-4 mb-4">ผู้ช่วย AI ที่ทำให้ทุกคนใช้ชีวิตได้อย่างอิสระและเท่าเทียม</p>
+            <div class="hero-features">
+              <div class="hero-feature hf-purple"><span class="hf-icon" aria-hidden="true"><i class="bi bi-eye"></i></span><span><b>AI EYE</b><span>บรรยายภาพ อ่านป้าย อ่านเอกสาร</span></span></div>
+              <div class="hero-feature hf-teal"><span class="hf-icon" aria-hidden="true"><i class="bi bi-chat-square-heart"></i></span><span><b>สื่อสารง่าย</b><span>เสียง ข้อความ ข้อความสำเร็จรูป</span></span></div>
+              <div class="hero-feature hf-green"><span class="hf-icon" aria-hidden="true"><i class="bi bi-signpost-split"></i></span><span><b>เดินทางสะดวก</b><span>ค้นหาสถานที่ที่เข้าถึงได้</span></span></div>
+              <div class="hero-feature hf-red"><span class="hf-icon" aria-hidden="true"><i class="bi bi-life-preserver"></i></span><span><b>ปลอดภัยเสมอ</b><span>SOS ส่งตำแหน่งถึงคนที่ไว้ใจ</span></span></div>
+            </div>
           </div>
         </div>
 
@@ -788,6 +1007,14 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
               </p>
             </section>
           </main>
+          <div class="auth-sos mt-3" role="note">
+            <span class="sos-dot" aria-hidden="true">SOS</span>
+            <span>เหตุฉุกเฉิน โทรได้ทันทีโดยไม่ต้องเข้าสู่ระบบ <a href="tel:1669">โทร 1669</a> · ตำรวจ <a href="tel:191">191</a></span>
+          </div>
+          <section class="auth-modes mt-3" aria-labelledby="authModesTitle">
+            <h2 class="h5 fw-bold mb-2" id="authModesTitle">ปรับหน้าจอให้เหมาะกับฉัน</h2>
+            <div class="mode-chips mode-chips-sm" id="authModes" data-mode-chips="1" role="group" aria-labelledby="authModesTitle"></div>
+          </section>
           <p class="text-center small text-muted-lfa mt-3 mb-0" id="appVersion"></p>
         </div>
       </div>
@@ -817,19 +1044,24 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
     <i class="bi bi-list" aria-hidden="true"></i>
   </button>
   <a href="#" class="brand" data-view="home" aria-label="LIFE FOR ALL หน้าแรก">
-    <i class="bi bi-heart-pulse-fill" aria-hidden="true"></i><span class="d-none d-sm-inline">LIFE FOR ALL</span>
+    <i class="bi bi-heart-pulse-fill brand-logo" aria-hidden="true"></i><span class="brand-name d-none d-xl-inline">LIFE FOR ALL</span>
   </a>
+  <button type="button" class="voice-bar" id="voiceCmdBtn" aria-pressed="false" title="สั่งงานด้วยเสียง (Alt+V)">
+    <span class="voice-bar-mic" aria-hidden="true"><i class="bi bi-mic-fill"></i></span>
+    <span class="voice-bar-text" id="voiceCmdText">แตะแล้วพูด เช่น “เปิด AI EYE” หรือ “เตือนยา”</span>
+    <span class="visually-hidden">สั่งงานด้วยเสียง</span>
+  </button>
   <div class="topbar-actions">
-    <button type="button" class="btn btn-lfa-outline btn-icon" id="topReadBtn" aria-label="อ่านเนื้อหาหน้านี้ออกเสียง" title="อ่านหน้านี้ (Alt+R)">
-      <i class="bi bi-volume-up" aria-hidden="true"></i>
+    <button type="button" class="btn btn-lfa-outline btn-icon btn-labeled" id="topReadBtn" aria-label="อ่านเนื้อหาหน้านี้ออกเสียง" title="อ่านหน้านี้ (Alt+R)">
+      <i class="bi bi-volume-up" aria-hidden="true"></i><span class="top-label" aria-hidden="true">อ่านหน้านี้</span>
     </button>
     <button type="button" class="btn btn-lfa-outline btn-icon" id="topStopSpeak" aria-label="หยุดอ่านออกเสียง" title="หยุดอ่าน (Esc)" hidden>
       <i class="bi bi-stop-circle" aria-hidden="true"></i>
     </button>
     <div class="dropdown">
-      <button type="button" class="btn btn-lfa-outline btn-icon" id="topA11yBtn" data-bs-toggle="dropdown"
+      <button type="button" class="btn btn-lfa-outline btn-icon btn-labeled" id="topA11yBtn" data-bs-toggle="dropdown"
               aria-expanded="false" aria-label="ปรับการแสดงผลด่วน">
-        <i class="bi bi-universal-access-circle" aria-hidden="true"></i>
+        <i class="bi bi-universal-access-circle" aria-hidden="true"></i><span class="top-label" aria-hidden="true">การเข้าถึง</span>
       </button>
       <ul class="dropdown-menu dropdown-menu-end p-2" aria-labelledby="topA11yBtn" style="min-width:250px">
         <li><button type="button" class="dropdown-item py-3" data-a11y="font-up"><i class="bi bi-plus-circle me-2" aria-hidden="true"></i>เพิ่มขนาดตัวอักษร</button></li>
@@ -837,6 +1069,8 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
         <li><button type="button" class="dropdown-item py-3" data-a11y="contrast"><i class="bi bi-circle-half me-2" aria-hidden="true"></i>สลับโหมดสีตัดกันสูง</button></li>
         <li><button type="button" class="dropdown-item py-3" data-a11y="theme"><i class="bi bi-moon-stars me-2" aria-hidden="true"></i>สลับโหมดมืด/สว่าง</button></li>
         <li><button type="button" class="dropdown-item py-3" data-a11y="large"><i class="bi bi-hand-index me-2" aria-hidden="true"></i>สลับปุ่มใหญ่พิเศษ</button></li>
+        <li><button type="button" class="dropdown-item py-3" data-a11y="easyread"><i class="bi bi-fonts me-2" aria-hidden="true"></i>สลับฟอนต์อ่านง่าย + ระยะห่างพิเศษ</button></li>
+        <li><button type="button" class="dropdown-item py-3" data-view="home" data-focus-modes="1"><i class="bi bi-person-check me-2" aria-hidden="true"></i>เลือกโหมดตามความต้องการ</button></li>
         <li><hr class="dropdown-divider"></li>
         <li><button type="button" class="dropdown-item py-3" data-view="settings"><i class="bi bi-sliders me-2" aria-hidden="true"></i>ตั้งค่าการเข้าถึงทั้งหมด</button></li>
       </ul>
@@ -851,11 +1085,12 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 <!-- ====================== SIDEBAR ====================== -->
 <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
 <nav class="sidebar" id="sidebar" aria-label="เมนูหลัก">
-  <div class="d-flex align-items-center gap-2 px-2 mb-2">
-    <div class="menu-icon tone-purple" style="width:46px;height:46px;font-size:1.3rem" aria-hidden="true"><i class="bi bi-person"></i></div>
+  <div class="d-flex align-items-center gap-2 side-profile">
+    <div class="side-avatar" id="sideAvatar" aria-hidden="true">ผ</div>
     <div class="flex-grow-1 min-w-0">
       <div class="fw-bold text-truncate" id="sideUserName">ผู้ใช้</div>
       <div class="small text-muted-lfa text-truncate" id="sideUserTypes"></div>
+      <div class="small fw-semibold text-truncate" id="sideUserMode"></div>
     </div>
     <button type="button" class="btn btn-lfa-outline btn-icon d-lg-none" id="menuClose" aria-label="ปิดเมนู">
       <i class="bi bi-x-lg" aria-hidden="true"></i>
@@ -864,25 +1099,25 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   <ul class="nav-lfa">
     <li><button type="button" class="nav-btn" data-view="home"><i class="bi bi-house-door" aria-hidden="true"></i>หน้าแรก</button></li>
     <li class="nav-group">ผู้ช่วย AI</li>
-    <li><button type="button" class="nav-btn" data-view="vision"><i class="bi bi-eye" aria-hidden="true"></i>AI EYE ดวงตาอัจฉริยะ</button></li>
-    <li><button type="button" class="nav-btn" data-view="companion"><i class="bi bi-robot" aria-hidden="true"></i>AI Companion เพื่อนคู่ใจ</button></li>
-    <li><button type="button" class="nav-btn" data-view="learning"><i class="bi bi-mortarboard" aria-hidden="true"></i>AI Learning การเรียนรู้</button></li>
-    <li><button type="button" class="nav-btn" data-view="shopping"><i class="bi bi-cart3" aria-hidden="true"></i>Smart Shopping</button></li>
+    <li><button type="button" class="nav-btn" data-view="vision"><i class="bi bi-eye" aria-hidden="true"></i>AI EYE ดวงตา</button></li>
+    <li><button type="button" class="nav-btn" data-view="companion"><i class="bi bi-robot" aria-hidden="true"></i>เพื่อนคู่ใจ AI</button></li>
+    <li><button type="button" class="nav-btn" data-view="learning"><i class="bi bi-mortarboard" aria-hidden="true"></i>การเรียนรู้</button></li>
+    <li><button type="button" class="nav-btn" data-view="shopping"><i class="bi bi-cart3" aria-hidden="true"></i>ช้อปปิ้ง</button></li>
     <li class="nav-group">สื่อสารและเดินทาง</li>
-    <li><button type="button" class="nav-btn" data-view="communication"><i class="bi bi-chat-square-text" aria-hidden="true"></i>Universal Communication</button></li>
-    <li><button type="button" class="nav-btn" data-view="bridge"><i class="bi bi-people" aria-hidden="true"></i>Disability Bridge</button></li>
-    <li><button type="button" class="nav-btn" data-view="navigation"><i class="bi bi-signpost-split" aria-hidden="true"></i>Smart Navigation</button></li>
+    <li><button type="button" class="nav-btn" data-view="communication"><i class="bi bi-chat-square-text" aria-hidden="true"></i>สื่อสาร</button></li>
+    <li><button type="button" class="nav-btn" data-view="bridge"><i class="bi bi-people" aria-hidden="true"></i>คุยหลายคน</button></li>
+    <li><button type="button" class="nav-btn" data-view="navigation"><i class="bi bi-signpost-split" aria-hidden="true"></i>นำทาง</button></li>
     <li class="nav-group">ชีวิตประจำวัน</li>
-    <li><button type="button" class="nav-btn" data-view="daily"><i class="bi bi-calendar-check" aria-hidden="true"></i>Daily Life Assistant</button></li>
-    <li><button type="button" class="nav-btn" data-view="sos"><i class="bi bi-life-preserver text-danger" aria-hidden="true"></i>Emergency SOS</button></li>
-    <li><button type="button" class="nav-btn" data-view="community"><i class="bi bi-people-fill" aria-hidden="true"></i>ชุมชนและอาสาสมัคร</button></li>
+    <li><button type="button" class="nav-btn" data-view="daily"><i class="bi bi-calendar-check" aria-hidden="true"></i>ชีวิตประจำวัน</button></li>
+    <li><button type="button" class="nav-btn" data-view="sos"><i class="bi bi-life-preserver text-danger" aria-hidden="true"></i>SOS ฉุกเฉิน</button></li>
+    <li><button type="button" class="nav-btn" data-view="community"><i class="bi bi-people-fill" aria-hidden="true"></i>ชุมชน อาสาสมัคร</button></li>
     <li class="nav-group">บัญชี</li>
     <li><button type="button" class="nav-btn" data-view="notifications"><i class="bi bi-bell" aria-hidden="true"></i>การแจ้งเตือน</button></li>
-    <li><button type="button" class="nav-btn" data-view="settings"><i class="bi bi-gear" aria-hidden="true"></i>ตั้งค่าและข้อมูลของฉัน</button></li>
+    <li><button type="button" class="nav-btn" data-view="settings"><i class="bi bi-gear" aria-hidden="true"></i>ตั้งค่าของฉัน</button></li>
     <li id="navAdminGroup" hidden><button type="button" class="nav-btn" data-view="admin"><i class="bi bi-shield-lock" aria-hidden="true"></i>ผู้ดูแลระบบ</button></li>
     <li class="mt-2"><button type="button" class="nav-btn" id="logoutBtn"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>ออกจากระบบ</button></li>
   </ul>
-  <p class="small text-muted-lfa px-3 mt-3 mb-0">คีย์ลัด: Alt+H หน้าแรก · Alt+S SOS · Alt+R อ่านหน้า · Esc หยุดเสียง</p>
+  <p class="small text-muted-lfa px-3 mt-3 mb-0">คีย์ลัด: Alt+V สั่งด้วยเสียง · Alt+H หน้าแรก · Alt+S SOS · Alt+R อ่านหน้า · Esc หยุดเสียง</p>
 </nav>
 
 <!-- ====================== MAIN ====================== -->
@@ -890,21 +1125,46 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 
   <!-- ================= HOME ================= -->
   <section class="view" id="view-home" data-title="หน้าแรก" aria-labelledby="homeTitle">
-    <div class="welcome-banner mb-4">
-      <p class="mb-1 opacity-75" id="homeDate"></p>
-      <h1 class="h2 fw-bold mb-1" id="homeTitle"><span id="homeGreeting">สวัสดี</span></h1>
-      <p class="mb-3 opacity-90">วันนี้ให้ LIFE FOR ALL ช่วยอะไรดี</p>
-      <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="btn btn-a11y" data-view="vision"><i class="bi bi-camera me-1" aria-hidden="true"></i>ถ่ายภาพให้ AI ดู</button>
-        <button type="button" class="btn btn-a11y" data-view="communication"><i class="bi bi-mic me-1" aria-hidden="true"></i>แปลงเสียงเป็นข้อความ</button>
-        <button type="button" class="btn btn-a11y" id="homeSpeakToday"><i class="bi bi-volume-up me-1" aria-hidden="true"></i>อ่านสรุปวันนี้</button>
+    <div class="welcome-banner home-hero mb-4">
+      <div class="home-hero-text">
+        <p class="mb-1 opacity-75" id="homeDate"></p>
+        <h1 class="fw-bold mb-1" id="homeTitle"><span id="homeGreeting">สวัสดี</span></h1>
+        <p class="mb-3 opacity-90">วันนี้ให้ LIFE FOR ALL ช่วยอะไรดี</p>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-a11y" id="homeSpeakToday"><i class="bi bi-volume-up me-1" aria-hidden="true"></i>อ่านสรุปวันนี้</button>
+          <button type="button" class="btn btn-a11y" data-view="communication"><i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>แปลงเสียงเป็นข้อความ</button>
+        </div>
       </div>
+      <button type="button" class="hero-voice" id="homeVoiceBtn" aria-pressed="false" aria-describedby="homeVoiceHint">
+        <span class="hero-voice-circle" aria-hidden="true"><i class="bi bi-mic-fill"></i></span>
+        <span>พูดสั่งงาน</span>
+      </button>
+      <p class="visually-hidden" id="homeVoiceHint">พูดชื่อเมนู เช่น เปิด AI EYE เตือนยา นำทาง อ่านหน้านี้ หรือกด Alt V</p>
     </div>
 
     <div id="homeServiceAlert" class="alert alert-warning d-flex gap-2 align-items-start" role="status" hidden></div>
 
-    <h2 class="h4 fw-bold mb-3">เมนูทั้งหมด</h2>
-    <div class="menu-grid mb-4" id="homeMenu">
+    <section class="card-lfa mode-panel mb-4" id="homeModePanel" aria-labelledby="homeModeTitle">
+      <div class="d-flex flex-wrap align-items-baseline gap-2 mb-3">
+        <h2 class="h4 fw-bold mb-0" id="homeModeTitle">ปรับหน้าจอให้เหมาะกับฉัน</h2>
+        <span class="text-muted-lfa">เลือกแล้วตัวอักษร สี ปุ่ม และเสียงจะปรับให้อัตโนมัติ</span>
+      </div>
+      <div class="mode-chips" id="homeModes" data-mode-chips="1" role="group" aria-labelledby="homeModeTitle"></div>
+    </section>
+
+    <h2 class="h4 fw-bold mb-3">ใช้บ่อย</h2>
+    <div class="quick-grid mb-4" id="homeQuick">
+      <button type="button" class="quick-card qc-purple" data-view="vision"><span class="qc-icon" aria-hidden="true"><i class="bi bi-camera"></i></span><span class="qc-title">ถ่ายภาพให้ AI ดู</span><span class="qc-desc">อ่านป้าย ฉลาก เอกสาร ธนบัตร</span></button>
+      <button type="button" class="quick-card qc-orange" data-view="companion"><span class="qc-icon" aria-hidden="true"><i class="bi bi-chat-heart"></i></span><span class="qc-title">คุยกับเพื่อนคู่ใจ</span><span class="qc-desc">พูดคุย ปรึกษา ให้กำลังใจ</span></button>
+      <button type="button" class="quick-card qc-green" data-view="daily" data-open-tab="daily:meds"><span class="qc-icon" aria-hidden="true"><i class="bi bi-capsule"></i></span><span class="qc-title">เตือนยาและนัดหมาย</span><span class="qc-desc">ไม่พลาดสิ่งสำคัญในแต่ละวัน</span></button>
+      <button type="button" class="quick-card qc-blue" data-view="community"><span class="qc-icon" aria-hidden="true"><i class="bi bi-hand-thumbs-up"></i></span><span class="qc-title">ขอความช่วยเหลือ</span><span class="qc-desc">อาสาสมัครและชุมชนใกล้คุณ</span></button>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h2 class="h4 fw-bold mb-0" id="homeAllTitle">เมนูทั้งหมด</h2>
+      <button type="button" class="btn btn-lfa-outline btn-sm ms-auto" id="homeAllToggle" aria-expanded="false" aria-controls="homeMenu" hidden>แสดงเมนูทั้งหมด</button>
+    </div>
+    <div class="menu-grid menu-grid-compact mb-4" id="homeMenu">
       <button type="button" class="menu-card" data-view="vision"><span class="menu-icon tone-purple" aria-hidden="true"><i class="bi bi-eye"></i></span><span class="menu-title">AI EYE</span><span class="menu-desc">บรรยายภาพ อ่านป้าย เอกสาร ธนบัตร</span></button>
       <button type="button" class="menu-card" data-view="communication"><span class="menu-icon tone-blue" aria-hidden="true"><i class="bi bi-chat-square-text"></i></span><span class="menu-title">สื่อสาร</span><span class="menu-desc">เสียง↔ข้อความ ข้อความสำเร็จรูป</span></button>
       <button type="button" class="menu-card" data-view="bridge"><span class="menu-icon tone-cyan" aria-hidden="true"><i class="bi bi-people"></i></span><span class="menu-title">Disability Bridge</span><span class="menu-desc">หลายคนคุยกันบนจอเดียว</span></button>
@@ -934,6 +1194,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
         </div>
       </div>
     </div>
+    <div id="homeNewsSlot"></div>
   </section>
 
   <!-- ================= AI EYE ================= -->
@@ -2311,12 +2572,12 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
     if (!iso) return '';
     const d = new Date(iso);
     if (isNaN(d)) return String(iso);
-    return d.toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+    return d.toLocaleString(siteLocale(), { dateStyle: 'medium', timeStyle: 'short' });
   };
   const fmtDate = (ymd) => {
     if (!ymd) return '';
     const d = new Date(String(ymd).length === 10 ? ymd + 'T00:00:00' : ymd);
-    return isNaN(d) ? String(ymd) : d.toLocaleDateString('th-TH', { dateStyle: 'medium' });
+    return isNaN(d) ? String(ymd) : d.toLocaleDateString(siteLocale(), { dateStyle: 'medium' });
   };
   const todayStr = () => {
     const d = new Date();
@@ -2392,6 +2653,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 
   function toast(msg, icon) {
     announce(msg);
+    try { UIX.flash(); } catch (e) { /* UIX ยังไม่พร้อม */ }
     Swal.fire({ toast: true, position: 'top', icon: icon || 'success', title: msg, showConfirmButton: false,
                 timer: 3500, timerProgressBar: true });
   }
@@ -2982,6 +3244,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
     if (State.token) call('auth.saveSettings', patch, { silent: true, quiet: true }).then(r => { if (r) State.settings = Object.assign(State.settings || {}, r.settings); });
   }, 800);
   function quickA11y(action) {
+    if (action === 'easyread') { UIX.toggleEasy(); return; }
     const p = Object.assign({}, currentPrefs());
     const patch = {};
     if (action === 'font-up') patch.fontScale = Math.min(2, Math.round((Number(p.fontScale || 1) + 0.1) * 100) / 100);
@@ -3012,7 +3275,8 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
     opts = opts || {};
     const sec = $('#view-' + name);
     if (!sec) return;
-    if (name === 'admin' && !(State.user && State.user.role === 'admin')) return;
+    if (name === 'admin' && !isLegacyAdmin()) return;
+    if (isFeatureOff(name) && !isStaffUser()) { toast('ฟังก์ชันนี้ถูกปิดใช้งานชั่วคราวโดยผู้ดูแลระบบ', 'info'); return; }
     if (State.view && State.view !== name && ViewLeave[State.view]) ViewLeave[State.view]();
     $$('.view').forEach(v => v.classList.toggle('active', v === sec));
     $$('[data-view]').forEach(b => {
@@ -3021,7 +3285,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
       }
     });
     State.view = name;
-    document.title = (sec.dataset.title || 'LIFE FOR ALL') + ' — LIFE FOR ALL';
+    document.title = (sec.dataset.title || siteName()) + ' — ' + siteName();
     closeSidebar();
     window.scrollTo(0, 0);
     const h1 = $('h1', sec);
@@ -3029,6 +3293,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
     announce('หน้า ' + (sec.dataset.title || name));
     if (opts.tab) activateTab(opts.tab);
     if (ViewInit[name]) ViewInit[name]();
+    UIX.afterView(name, sec);
   }
 
   function activateTab(key) {
@@ -3067,7 +3332,11 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   function bindGlobalUI() {
     document.addEventListener('click', (e) => {
       const v = e.target.closest('[data-view]');
-      if (v) { e.preventDefault(); showView(v.dataset.view, { tab: v.dataset.openTab }); return; }
+      if (v) {
+        e.preventDefault(); showView(v.dataset.view, { tab: v.dataset.openTab, noFocus: !!v.dataset.focusModes });
+        if (v.dataset.focusModes) { const mp = $('#homeModePanel'); if (mp) { mp.scrollIntoView({ block: 'center' }); const c = $('#homeModes .mode-chip'); if (c) c.focus(); } }
+        return;
+      }
       const t = e.target.closest('[data-tabs] [data-tab]');
       if (t) { activateTab(t.closest('[data-tabs]').dataset.tabs + ':' + t.dataset.tab); return; }
       const a = e.target.closest('[data-a11y]');
@@ -3126,7 +3395,8 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
     const sec = section === 'register' ? $('#registerSection') : $('#loginSection');
     // ย้ายโฟกัสเฉพาะเมื่อผู้ใช้ยังไม่ได้เริ่มกรอกในฟอร์มนี้ (กันข้อความไปลงผิดช่อง)
     setTimeout(() => { if (f && !sec.contains(document.activeElement)) f.focus(); }, 50);
-    document.title = (section === 'register' ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ') + ' — LIFE FOR ALL';
+    applySiteConfig();
+    document.title = (section === 'register' ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ') + ' — ' + siteName();
   }
 
   function bindAuth() {
@@ -3196,8 +3466,10 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
     $('#authScreen').hidden = true;
     $('#appShell').hidden = false;
     renderUserInfo();
+    applySiteConfig();
     showView('home');
     startPollers();
+    refreshSiteConfig();
     const hello = (isNew ? 'ยินดีต้อนรับสู่ LIFE FOR ALL คุณ' : 'สวัสดี คุณ') + firstName();
     toast(hello);
     if (State.settings && State.settings.ttsEnabled) TTS.speak(hello + ' กด Alt R เพื่อให้อ่านหน้าจอ หรือแตะปุ่มลำโพงด้านบน');
@@ -3210,7 +3482,9 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   function renderUserInfo() {
     $('#sideUserName').textContent = State.user.fullName;
     $('#sideUserTypes').textContent = typeLabels(State.user.disabilityTypes).join(', ');
-    $('#navAdminGroup').hidden = State.user.role !== 'admin';
+    $('#sideAvatar').textContent = (State.user.fullName || 'ผ').trim().charAt(0);
+    UIX.apply();
+    $('#navAdminGroup').hidden = !isLegacyAdmin();
   }
 
   function handleAuthExpired(msg) {
@@ -5771,6 +6045,375 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   TabHooks['adm:system'] = admSystem;
   ViewInit.admin = () => activateTab('adm:' + (currentTab('adm') || 'overview'));
 
+  /* ======================= SITE CONFIG จากระบบหลังบ้าน (admin.html) ======================= */
+  /* ชื่อระบบ โลโก้ สี เมนู เปิด/ปิดฟังก์ชัน Banner ประกาศ ข่าวสาร SEO โหมดปิดปรับปรุง — ตั้งค่าได้ที่หลังบ้าน */
+  const STAFF_ROLES = ['viewer', 'editor', 'admin', 'superadmin'];
+  function isStaffUser() { return !!(State.user && (State.user.isStaff || STAFF_ROLES.includes(State.user.role))); }
+  function isLegacyAdmin() { return !!(State.user && (State.user.role === 'admin' || State.user.role === 'superadmin')); }
+  function siteCfg() { return CFG.site || {}; }
+  function siteName() { return siteCfg().appName || CFG.appName || 'LIFE FOR ALL'; }
+  function isFeatureOff(view) { return (CFG.modules || []).some((m) => m.view === view && !m.enabled); }
+  function siteLocale() { return siteCfg().dateLocale || 'th-TH'; }
+
+  function richText(text) {
+    const lines = esc(text || '').split(/\r?\n/);
+    let html = '', inList = false;
+    const inline = (s) => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)/g, '<img src="$2" alt="$1" loading="lazy" style="max-width:100%;border-radius:12px">')
+      .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/(^|\s)(https:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+    lines.forEach((l) => {
+      if (/^\s*[-*]\s+/.test(l)) { if (!inList) { html += '<ul>'; inList = true; } html += '<li>' + inline(l.replace(/^\s*[-*]\s+/, '')) + '</li>'; return; }
+      if (inList) { html += '</ul>'; inList = false; }
+      if (/^##\s+/.test(l)) html += '<h3 class="h5 fw-bold mt-3">' + inline(l.replace(/^##\s+/, '')) + '</h3>';
+      else if (l.trim()) html += '<p>' + inline(l) + '</p>';
+    });
+    if (inList) html += '</ul>';
+    return html;
+  }
+
+  function applySiteConfig() {
+    const s = siteCfg();
+    const name = siteName();
+    const staff = isStaffUser();
+
+    // ชื่อระบบ
+    $$('.topbar .brand .brand-name').forEach((el) => { el.textContent = name; });
+    const brand = $('.topbar .brand'); if (brand) brand.setAttribute('aria-label', name + ' หน้าแรก');
+    $$('#authScreen h1').forEach((el) => { el.textContent = name; });
+    if (s.appNameTh) { const p = $('#authScreen .text-muted-lfa.mb-0'); if (p) p.textContent = s.appNameTh; }
+    if (s.loginWelcome) { const p = $('#authScreen p.fs-4'); if (p) p.textContent = s.loginWelcome; }
+    if (s.tagline) { const p = $('#view-home .welcome-banner p.opacity-90'); if (p) p.textContent = s.tagline; }
+
+    // โลโก้ + Favicon
+    if (s.logoUrl) {
+      const img = `<img src="${esc(s.logoUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`;
+      $$('#authScreen .brand-mark').forEach((el) => { el.innerHTML = img; el.style.overflow = 'hidden'; el.style.padding = '0'; });
+      const bi = $('.topbar .brand .brand-logo');
+      if (bi) { const sp = document.createElement('span'); sp.className = 'brand-logo'; sp.setAttribute('aria-hidden', 'true'); sp.innerHTML = img; bi.replaceWith(sp); }
+    }
+    if (s.faviconUrl) {
+      let l = document.querySelector('link[rel="icon"]');
+      if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
+      l.href = s.faviconUrl;
+    }
+
+    // สีของระบบ (ไม่ทับโหมดสีตัดกันสูงสำหรับผู้มีสายตาเลือนราง)
+    const p = s.colorPrimary, c2 = s.colorSecondary, c3 = s.colorAccent;
+    let st = document.getElementById('siteThemeStyle');
+    if (!st) { st = document.createElement('style'); st.id = 'siteThemeStyle'; document.head.appendChild(st); }
+    const isHex = (x) => /^#[0-9a-fA-F]{6}$/.test(String(x || ''));
+    if (isHex(p) && isHex(c2) && isHex(c3) && (p + c2 + c3).toLowerCase() !== '#5b21b6#4338ca#0e7490') {
+      st.textContent = `:root:root:root:not([data-contrast="high"]){--lfa-purple:${p};--lfa-violet:${p};--lfa-blue:${c2};--lfa-cyan:${c3};--grad:linear-gradient(135deg,${p} 0%,${c2} 45%,${c3} 100%);}`;
+      const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', p);
+    } else st.textContent = '';
+
+    // ธีมเริ่มต้น (เฉพาะผู้ที่ยังไม่เคยตั้งค่าเอง)
+    if ((s.defaultTheme === 'light' || s.defaultTheme === 'dark') && !State.settings && store.lget('lfa_prefs', null) === null) {
+      document.documentElement.setAttribute('data-theme', s.defaultTheme);
+    }
+
+    // ปุ่ม SOS ลอย / แถบเมนูล่าง
+    $$('.sos-fab').forEach((el) => { el.style.display = s.showSosFab === false || isFeatureOff('sos') ? 'none' : ''; });
+    $$('.bottom-nav').forEach((el) => { el.style.display = s.showBottomNav === false ? 'none' : ''; });
+
+    // เมนู: เปิด/ปิด ชื่อ ลำดับ
+    const mods = CFG.modules || [];
+    mods.forEach((m) => {
+      const hide = !m.enabled && !staff;
+      $$(`.nav-btn[data-view="${m.view}"], .bn-btn[data-view="${m.view}"]`).forEach((b) => {
+        const li = b.closest('li') || b;
+        li.hidden = hide;
+        if (b.classList.contains('nav-btn')) {
+          const icon = b.querySelector('i');
+          b.textContent = '';
+          if (icon) b.appendChild(icon);
+          b.appendChild(document.createTextNode(m.label + (!m.enabled && staff ? ' (ปิดอยู่)' : '')));
+        }
+      });
+      $$(`#homeMenu .menu-card[data-view="${m.view}"]`).forEach((card) => { card.hidden = hide || m.showHome === false; card.style.order = String(m.order || 0); });
+      $$(`#homeQuick .quick-card[data-view="${m.view}"]`).forEach((card) => { card.hidden = hide; });
+    });
+    const grid = $('#homeMenu');
+    if (grid && mods.length) { grid.style.display = grid.style.display || ''; Array.from(grid.children).sort((a, b) => (Number(a.style.order) || 99) - (Number(b.style.order) || 99)).forEach((el) => grid.appendChild(el)); }
+
+    // ประกาศ
+    renderAnnouncements();
+    // Banner + ข่าวสารหน้าแรก
+    renderBanners();
+    if (State.user) loadHomeContents();
+
+    // ข้อความท้ายเมนู / ติดต่อ
+    let foot = $('#siteFooterInfo');
+    const footTxt = [s.footerText, s.supportPhone ? 'โทร ' + s.supportPhone : '', s.supportEmail].filter(Boolean).join(' · ');
+    if (footTxt) {
+      if (!foot) { foot = document.createElement('p'); foot.id = 'siteFooterInfo'; foot.className = 'small text-muted-lfa px-3 mt-2 mb-0'; const sb = $('#sidebar'); if (sb) sb.appendChild(foot); }
+      foot.textContent = footTxt;
+    } else if (foot) foot.remove();
+
+    // ลิงก์หลังบ้านเต็มรูปแบบ (เฉพาะเจ้าหน้าที่ บนเว็บภายนอก)
+    const navAdm = $('#navAdminGroup');
+    if (navAdm) {
+      navAdm.hidden = !isLegacyAdmin();
+      let full = $('#navAdminFull');
+      if (staff && typeof EXTERNAL_MODE !== 'undefined' && EXTERNAL_MODE) {
+        if (!full) { full = document.createElement('li'); full.id = 'navAdminFull'; full.innerHTML = '<a class="nav-btn" href="admin.html" target="_blank" rel="noopener"><i class="bi bi-speedometer2" aria-hidden="true"></i>หลังบ้านเต็มรูปแบบ</a>'; navAdm.after(full); }
+        full.hidden = false;
+      } else if (full) full.hidden = true;
+    }
+
+    // โหมดปิดปรับปรุง
+    let mt = $('#siteMaintenance');
+    if (CFG.maintenance && !staff) {
+      if (!mt) { mt = document.createElement('div'); mt.id = 'siteMaintenance'; mt.setAttribute('role', 'alert'); mt.style.cssText = 'position:sticky;top:0;z-index:2000;background:#b45309;color:#fff;padding:12px 16px;font-weight:700;text-align:center;font-size:1.05rem'; document.body.prepend(mt); }
+      mt.textContent = '🛠 ' + (s.maintenanceMessage || 'ระบบกำลังปิดปรับปรุงชั่วคราว');
+    } else if (mt) mt.remove();
+
+    // SEO
+    const setMeta = (attr, key, val) => {
+      if (!val) return;
+      let m = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!m) { m = document.createElement('meta'); m.setAttribute(attr, key); document.head.appendChild(m); }
+      m.setAttribute('content', val);
+    };
+    setMeta('name', 'description', s.seoDescription);
+    setMeta('name', 'keywords', s.seoKeywords);
+    setMeta('property', 'og:title', s.seoTitle || name);
+    setMeta('property', 'og:description', s.seoDescription);
+    setMeta('property', 'og:image', s.ogImage);
+    if (!State.user) document.title = (s.seoTitle || (name + (s.appNameTh ? ' — ' + s.appNameTh : '')));
+  }
+
+  function renderAnnouncements() {
+    const list = (CFG.announcements || []).filter((a) => a.audience === 'all' || (a.audience === 'users' && State.user) || (a.audience === 'staff' && isStaffUser()));
+    let box = $('#siteAnnouncements');
+    if (!box) { box = document.createElement('div'); box.id = 'siteAnnouncements'; box.setAttribute('aria-live', 'polite'); box.style.cssText = 'position:relative;z-index:1500'; document.body.prepend(box); }
+    const dismissed = store.get('lfa_ann_dismissed', []);
+    const colors = { info: ['#1d4ed8', '#fff'], success: ['#047857', '#fff'], warning: ['#fbbf24', '#1e1b4b'], danger: ['#b91c1c', '#fff'] };
+    box.innerHTML = list.filter((a) => !dismissed.includes(a.id)).map((a) => {
+      const c = colors[a.level] || colors.info;
+      return `<div role="status" style="background:${c[0]};color:${c[1]};padding:10px 16px;display:flex;gap:10px;align-items:center;font-weight:600"><i class="bi bi-megaphone-fill" aria-hidden="true"></i><span style="flex:1">${esc(a.text)}</span><button type="button" class="btn btn-sm" style="color:inherit;border:1px solid currentColor" data-ann-x="${esc(a.id)}" aria-label="ปิดประกาศ">ปิด</button></div>`;
+    }).join('');
+    $$('[data-ann-x]', box).forEach((b) => { b.onclick = () => { const d = store.get('lfa_ann_dismissed', []); d.push(b.dataset.annX); store.set('lfa_ann_dismissed', d); renderAnnouncements(); }; });
+  }
+
+  function renderBanners() {
+    const home = $('#view-home'); if (!home) return;
+    let box = $('#siteBanners');
+    const list = CFG.banners || [];
+    if (!list.length) { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement('div'); box.id = 'siteBanners'; box.className = 'mb-4 d-grid gap-3'; const wb = $('.welcome-banner', home); if (wb) wb.after(box); else home.prepend(box); }
+    const grads = { purple: 'linear-gradient(135deg,#5b21b6,#4338ca)', blue: 'linear-gradient(135deg,#1d4ed8,#0e7490)', green: 'linear-gradient(135deg,#047857,#0f766e)', orange: 'linear-gradient(135deg,#c2410c,#b45309)', red: 'linear-gradient(135deg,#b91c1c,#be185d)', dark: 'linear-gradient(135deg,#1e1b4b,#334155)' };
+    box.innerHTML = list.map((b, i) => {
+      const link = b.linkView || b.linkUrl;
+      const inner = `${b.imageUrl ? `<img src="${esc(b.imageUrl)}" alt="" style="width:110px;height:84px;object-fit:cover;border-radius:14px;flex-shrink:0">` : ''}<span style="flex:1;min-width:0"><span class="d-block fw-bold fs-5">${esc(b.title)}</span>${b.text ? `<span class="d-block opacity-90">${esc(b.text)}</span>` : ''}</span>${link ? '<i class="bi bi-chevron-right fs-4" aria-hidden="true"></i>' : ''}`;
+      const style = `background:${grads[b.theme] || grads.purple};color:#fff;border-radius:20px;padding:16px 18px;display:flex;gap:14px;align-items:center;text-align:left;border:0;width:100%;text-decoration:none`;
+      return link ? `<button type="button" class="site-banner" data-bi="${i}" style="${style}">${inner}</button>` : `<div class="site-banner" style="${style}">${inner}</div>`;
+    }).join('');
+    $$('[data-bi]', box).forEach((el) => {
+      el.onclick = () => {
+        const b = list[Number(el.dataset.bi)];
+        if (b.linkView === 'contents') openContentsList();
+        else if (b.linkView) showView(b.linkView);
+        else if (/^https:\/\//.test(b.linkUrl)) window.open(b.linkUrl, '_blank', 'noopener');
+      };
+    });
+  }
+
+  let contentsCache = null;
+  async function loadHomeContents() {
+    const s = siteCfg();
+    const home = $('#view-home'); if (!home) return;
+    let box = $('#siteContents');
+    if (s.homeShowContents === false) { if (box) box.remove(); return; }
+    const r = await call('site.contents', { limit: 6 }, { quiet: true, silent: true });
+    if (!r || !r.items || !r.items.length) { if (box) box.remove(); return; }
+    contentsCache = r;
+    if (!box) { box = document.createElement('section'); box.id = 'siteContents'; box.className = 'mt-4'; box.setAttribute('aria-labelledby', 'siteContentsTitle'); ($('#homeNewsSlot') || home).appendChild(box); }
+    box.innerHTML = `<div class="d-flex align-items-center mb-3"><h2 class="h4 fw-bold mb-0" id="siteContentsTitle"><i class="bi bi-newspaper me-2" aria-hidden="true"></i>${esc(s.contentsTitle || 'ข่าวสารและบทความ')}</h2><button type="button" class="btn btn-lfa-outline ms-auto" id="siteContentsAll">ดูทั้งหมด</button></div>
+      <div class="row g-3">${r.items.map((c) => `<div class="col-md-6 col-xl-4"><button type="button" class="menu-card w-100 h-100 text-start" data-ct="${esc(c.id)}" style="display:block;padding:0;overflow:hidden">
+        ${c.coverUrl ? `<img src="${esc(c.coverUrl)}" alt="" loading="lazy" style="width:100%;height:150px;object-fit:cover">` : ''}
+        <span class="d-block p-3"><span class="d-block small text-muted-lfa mb-1">${c.pinned ? '📌 ' : ''}${esc(c.category || '')} · ${esc(fmtDate(c.publishAt))}</span><span class="menu-title d-block">${esc(c.title)}</span>${c.excerpt ? `<span class="menu-desc d-block">${esc(c.excerpt)}</span>` : ''}</span></button></div>`).join('')}</div>`;
+    $$('[data-ct]', box).forEach((b) => { b.onclick = () => openContent(b.dataset.ct); });
+    $('#siteContentsAll', box).onclick = openContentsList;
+  }
+  async function openContent(id) {
+    const r = await call('site.contents', { id }, { loading: 'กำลังเปิดเนื้อหา...' });
+    if (!r || !r.item) return;
+    const c = r.item;
+    Dlg.fire({
+      title: esc(c.title), width: 820, showCloseButton: true, confirmButtonText: 'ปิด',
+      html: `<div style="text-align:left;font-size:1.05rem;line-height:1.8">${c.coverUrl ? `<img src="${esc(c.coverUrl)}" alt="" style="width:100%;max-height:300px;object-fit:cover;border-radius:16px" class="mb-3">` : ''}
+        <div class="small text-muted-lfa mb-2">${esc(c.category || '')} · ${esc(fmtDate(c.publishAt))}</div>${c.excerpt ? `<p class="fw-semibold">${esc(c.excerpt)}</p>` : ''}${richText(c.body)}
+        ${(c.attachments || []).length ? `<h3 class="h6 fw-bold mt-3">ไฟล์แนบ</h3><ul>${c.attachments.map((a) => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.name)}</a></li>`).join('')}</ul>` : ''}
+        <button type="button" class="btn btn-lfa-outline mt-2" id="ctSpeak"><i class="bi bi-volume-up me-1" aria-hidden="true"></i>อ่านออกเสียง</button></div>`,
+      didOpen: (el) => { const b = el.querySelector('#ctSpeak'); if (b) b.onclick = () => TTS.speak(c.title + '. ' + (c.excerpt || '') + '. ' + String(c.body || '').replace(/[#*\[\]()!]/g, ' ')); }
+    });
+  }
+  async function openContentsList() {
+    const r = await call('site.contents', { limit: 100 }, { loading: 'กำลังโหลดข่าวสาร...' });
+    if (!r) return;
+    Dlg.fire({
+      title: esc(siteCfg().contentsTitle || 'ข่าวสารและบทความ'), width: 760, showCloseButton: true, confirmButtonText: 'ปิด',
+      html: r.items.length ? `<div style="text-align:left" class="d-grid gap-2">${r.items.map((c) => `<button type="button" class="btn btn-lfa-outline text-start" data-ctl="${esc(c.id)}"><b>${esc(c.title)}</b><br><span class="small">${esc(c.category || '')} · ${esc(fmtDate(c.publishAt))}</span></button>`).join('')}</div>` : 'ยังไม่มีเนื้อหา',
+      didOpen: (el) => { el.querySelectorAll('[data-ctl]').forEach((b) => { b.onclick = () => openContent(b.dataset.ctl); }); }
+    });
+  }
+  async function refreshSiteConfig() {
+    try {
+      const c = await api('app.publicConfig', {}, { silent: true, quiet: true });
+      ['site', 'modules', 'banners', 'announcements', 'maintenance', 'services', 'emergencyNumbers', 'disabilityTypes'].forEach((k) => { if (c[k] !== undefined) CFG[k] = c[k]; });
+      applySiteConfig();
+    } catch (e) { /* ใช้ค่าเดิม */ }
+  }
+
+  /* ======================= UIX: โหมดตามประเภทความพิการ + สั่งงานด้วยเสียง ======================= */
+  const UI_BASE = { fontScale: 1, highContrast: false, largeButtons: false, reduceMotion: false };
+  const UI_MODES = [
+    { k: 'general', t: 'ทั่วไป', d: 'ค่าเริ่มต้นของระบบ', icon: 'bi-person', p: {} },
+    { k: 'blind', t: 'ตาบอด', d: 'อ่านออกเสียงทุกหน้า สั่งด้วยเสียง', icon: 'bi-eye-slash', p: { largeButtons: true, reduceMotion: true, ttsEnabled: true } },
+    { k: 'low', t: 'สายตาเลือนราง', d: 'ตัวใหญ่ สีตัดกันสูง', icon: 'bi-zoom-in', p: { fontScale: 1.4, highContrast: true, largeButtons: true } },
+    { k: 'deaf', t: 'หูหนวก / หูตึง', d: 'ข้อความและสัญญาณภาพแทนเสียง', icon: 'bi-ear', p: { ttsEnabled: false } },
+    { k: 'move', t: 'การเคลื่อนไหว', d: 'ปุ่มใหญ่ ห่างกัน สั่งด้วยเสียง', icon: 'bi-person-wheelchair', p: { largeButtons: true, reduceMotion: true } },
+    { k: 'old', t: 'ผู้สูงอายุ', d: 'ตัวใหญ่ เมนูน้อย อ่านออกเสียง', icon: 'bi-person-cane', p: { fontScale: 1.25, largeButtons: true, ttsEnabled: true } },
+    { k: 'read', t: 'อ่านยาก (Dyslexia)', d: 'ฟอนต์อ่านง่าย ระยะห่างพิเศษ', icon: 'bi-fonts', p: { reduceMotion: true, ttsEnabled: true }, easy: true }
+  ];
+  const TYPE_TO_MODE = { blind: 'blind', low_vision: 'low', deaf: 'deaf', hard_hearing: 'deaf', mobility: 'move', elderly: 'old', learning: 'read' };
+
+  const UIX = {
+    get state() { return Object.assign({ mode: 'general', easy: false }, store.lget('lfa_ui', {})); },
+    save(s) { store.lset('lfa_ui', Object.assign(this.state, s)); },
+    modeOf(k) { return UI_MODES.find((m) => m.k === k) || UI_MODES[0]; },
+    suggested() {
+      const types = (State.user && State.user.disabilityTypes) || [];
+      for (const t of types) if (TYPE_TO_MODE[t]) return TYPE_TO_MODE[t];
+      return '';
+    },
+    setMode(k, silent) {
+      const m = this.modeOf(k);
+      const patch = Object.assign({}, UI_BASE, m.p);
+      const p = Object.assign({}, currentPrefs(), patch);
+      if (State.settings) Object.assign(State.settings, patch); else store.lset('lfa_prefs', p);
+      applyPrefs(p);
+      savePrefsRemote(patch);
+      this.save({ mode: m.k, easy: !!m.easy });
+      this.apply();
+      if (!silent) {
+        const msg = 'เปลี่ยนเป็นโหมด ' + m.t + ' แล้ว';
+        toast(msg);
+        if (p.ttsEnabled) TTS.speak(msg + ' ' + m.d);
+      }
+    },
+    toggleEasy() {
+      const easy = !this.state.easy;
+      this.save({ easy });
+      this.apply();
+      announce(easy ? 'เปิดฟอนต์อ่านง่ายและระยะห่างพิเศษ' : 'ปิดฟอนต์อ่านง่าย');
+    },
+    apply() {
+      const s = this.state, b = document.body;
+      UI_MODES.forEach((m) => b.classList.toggle('ui-mode-' + m.k, m.k === s.mode));
+      b.classList.toggle('easy-read', !!s.easy);
+      const sm = $('#sideUserMode'); if (sm) sm.textContent = 'โหมด: ' + this.modeOf(s.mode).t;
+      // ผู้สูงอายุ: ย่อ "เมนูทั้งหมด" ไว้ เหลือปุ่มใช้บ่อยที่หน้าแรก
+      const tg = $('#homeAllToggle'), menu = $('#homeMenu');
+      if (tg && menu) {
+        const simple = s.mode === 'old';
+        tg.hidden = !simple;
+        const open = !simple || tg.getAttribute('aria-expanded') === 'true';
+        menu.hidden = !open;
+        tg.textContent = open ? 'ซ่อนเมนูทั้งหมด' : 'แสดงเมนูทั้งหมด';
+      }
+      this.renderChips();
+    },
+    renderChips() {
+      const cur = this.state.mode, sug = this.suggested();
+      $$('[data-mode-chips]').forEach((box) => {
+        box.innerHTML = UI_MODES.map((m) => `<button type="button" class="mode-chip" data-ui-mode="${m.k}" aria-pressed="${m.k === cur}">` +
+          `<i class="bi ${m.icon}" aria-hidden="true"></i><span class="mc-title">${esc(m.t)}</span><span class="mc-desc">${esc(m.d)}</span>` +
+          `${m.k === sug && m.k !== cur ? '<span class="mc-tag">แนะนำสำหรับคุณ</span>' : ''}</button>`).join('');
+      });
+    },
+    afterView(name, sec) {
+      if (!document.body.classList.contains('ui-mode-blind') || !State.token) return;
+      TTS.speak('หน้า ' + (sec.dataset.title || name) + ' กด Alt R เพื่อฟังทั้งหน้า หรือ Alt V เพื่อสั่งด้วยเสียง');
+    },
+    flash() {
+      if (!document.body.classList.contains('ui-mode-deaf')) return;
+      const f = document.createElement('div');
+      f.className = 'visual-flash'; f.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(f);
+      setTimeout(() => f.remove(), 3000);
+    }
+  };
+
+  /** สั่งงานด้วยเสียง: พูดชื่อเมนูหรือคำสั่ง (ไม่ส่ง SOS อัตโนมัติ — เปิดหน้า SOS ให้กดยืนยันเอง) */
+  const VOICE_VIEWS = [
+    [/แจ้งเตือน|ข้อความใหม่/, 'notifications'],
+    [/sos|ฉุกเฉิน|ช่วยด้วย|อันตราย/, 'sos'],
+    [/aieye|ดวงตา|ถ่ายภาพ|ถ่ายรูป|กล้อง|อ่านป้าย|อ่านเอกสาร|มองเห็น/, 'vision'],
+    [/เพื่อน|companion|คุยกับ ?ai|ปรึกษา/, 'companion'],
+    [/เรียน|การบ้าน|สรุป/, 'learning'],
+    [/ช้อป|ซื้อของ|ฉลาก|หมดอายุ/, 'shopping'],
+    [/หลายคน|bridge|บริดจ์/, 'bridge'],
+    [/สื่อสาร|แปลงเสียง|พิมพ์ข้อความ/, 'communication'],
+    [/นำทาง|เส้นทาง|สถานที่|แผนที่|ไปที่/, 'navigation'],
+    [/ยา|นัดหมาย|ประจำวัน|รายรับ|รายจ่าย|เตือน/, 'daily'],
+    [/ชุมชน|อาสา|ขอความช่วยเหลือ|หางาน/, 'community'],
+    [/ตั้งค่า|การเข้าถึง/, 'settings'],
+    [/หน้าแรก|กลับ|เมนูหลัก/, 'home']
+  ];
+  const VoiceCmd = {
+    on: false,
+    help: 'ลองพูดว่า เปิด AI EYE, เตือนยา, นำทาง, อ่านหน้านี้, ตัวใหญ่ขึ้น หรือ หยุดอ่าน',
+    ui(on, text) {
+      this.on = on;
+      $$('#voiceCmdBtn, #homeVoiceBtn').forEach((b) => { b.classList.toggle('listening', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      const t = $('#voiceCmdText');
+      if (t) t.textContent = text || (on ? 'กำลังฟัง... พูดได้เลย' : 'แตะแล้วพูด เช่น “เปิด AI EYE” หรือ “เตือนยา”');
+    },
+    async toggle() {
+      if (this.on) { STT.stop(); this.ui(false); return; }
+      let heard = '';
+      const ok = await STT.start({
+        interim: true,
+        onResult: (fin, interim) => { this.ui(true, '“' + (fin || interim) + '”'); if (fin) { heard = fin; STT.stop(); } },
+        onEnd: () => { this.ui(false); if (heard) this.run(heard); },
+        onError: () => this.ui(false)
+      });
+      if (ok) this.ui(true);
+    },
+    run(raw) {
+      const t = String(raw).toLowerCase().replace(/\s+/g, '');
+      const say = (m) => { toast(m, 'info'); if (!document.body.classList.contains('ui-mode-deaf')) TTS.speak(m); };
+      if (/หยุด/.test(t)) { TTS.stop(); announce('หยุดอ่าน'); return; }
+      if (/อ่าน(หน้า|ทั้งหมด|ให้ฟัง)/.test(t)) { readCurrentPage(); return; }
+      if (/ใหญ่ขึ้น|ขยาย|ตัวใหญ่/.test(t)) { quickA11y('font-up'); return; }
+      if (/เล็กลง|ตัวเล็ก/.test(t)) { quickA11y('font-down'); return; }
+      if (/โหมดมืด|โหมดสว่าง/.test(t)) { quickA11y('theme'); return; }
+      if (/ตัดกัน|คอนทราสต์/.test(t)) { quickA11y('contrast'); return; }
+      if (!State.token) { say('กรุณาเข้าสู่ระบบก่อน แล้วจึงสั่งเปิดเมนูด้วยเสียง'); return; }
+      const hit = VOICE_VIEWS.find(([re]) => re.test(t));
+      if (!hit) { say('ยังไม่เข้าใจคำว่า ' + raw + ' ' + this.help); return; }
+      if (hit[1] === 'daily' && /ยา/.test(t)) showView('daily', { tab: 'daily:meds' }); else showView(hit[1]);
+      if (hit[1] === 'sos') say('เปิดหน้า SOS แล้ว กดปุ่มสีแดงขนาดใหญ่เพื่อขอความช่วยเหลือ หรือโทร 1669');
+    }
+  };
+
+  function bindUix() {
+    document.addEventListener('click', (e) => {
+      const m = e.target.closest('[data-ui-mode]');
+      if (m) { UIX.setMode(m.dataset.uiMode); return; }
+      if (e.target.closest('#voiceCmdBtn, #homeVoiceBtn, #authVoiceHelp')) { e.preventDefault(); VoiceCmd.toggle(); return; }
+      const tg = e.target.closest('#homeAllToggle');
+      if (tg) { tg.setAttribute('aria-expanded', tg.getAttribute('aria-expanded') === 'true' ? 'false' : 'true'); UIX.apply(); }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey && e.key.toLowerCase() === 'v') { e.preventDefault(); VoiceCmd.toggle(); }
+    });
+    UIX.apply();
+  }
+
   /* ======================= BOOT ======================= */
   async function boot() {
     applyPrefs();
@@ -5784,6 +6427,9 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
         CFG.connectError = e.message;
       }
     }
+    applySiteConfig();
+    bindUix();
+    if (CFG.dbReady) setInterval(() => { if (!document.hidden) refreshSiteConfig(); }, 300000);
     TTS.init();
     bindGlobalUI();
     bindMicButtons();
@@ -5825,5 +6471,6 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 })();
 </script>
 
+  <script src="./super-admin-runtime.js"></script>
 </body>
 </html>

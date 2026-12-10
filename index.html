@@ -5177,6 +5177,70 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
     } catch (e) {}
   }
 
+   /* ---------- ไซเรน SOS: ดังต่อเนื่องจนกว่าจะกดหยุด ---------- */
+  const SosSiren = { ctx: null, nodes: null, vibTimer: null };
+
+  function sosSirenContext() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!SosSiren.ctx) SosSiren.ctx = new Ctx();
+    if (SosSiren.ctx.state !== 'running') SosSiren.ctx.resume().catch(() => {});
+    return SosSiren.ctx;
+  }
+  // iPhone/Chrome ยอมให้มีเสียงหลังผู้ใช้แตะหน้าจอแล้วเท่านั้น
+  document.addEventListener('pointerdown', () => { try { sosSirenContext(); } catch (e) {} }, { capture: true });
+
+  function startSosSiren() {
+    if (SosSiren.nodes) return;
+    showSosSirenStopButton();
+    if (navigator.vibrate) {
+      const buzz = () => navigator.vibrate([400, 150, 400, 150, 600]);
+      buzz();
+      SosSiren.vibTimer = setInterval(buzz, 2000);
+    }
+    try {
+      const ctx = sosSirenContext();
+      if (!ctx) return;
+      const osc = ctx.createOscillator(), lfo = ctx.createOscillator();
+      const depth = ctx.createGain(), gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.value = 950;   // กลางช่วงเสียง
+      lfo.type = 'triangle';
+      lfo.frequency.value = 0.7;   // ความเร็วขึ้น-ลง (รอบ/วินาที)
+      depth.gain.value = 350;      // แกว่ง 600–1300 Hz
+      gain.gain.value = 0.5;       // ความดัง (0–1)
+      lfo.connect(depth); depth.connect(osc.frequency);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); lfo.start();
+      SosSiren.nodes = [osc, lfo, gain];
+    } catch (e) {}
+  }
+
+  function stopSosSiren() {
+    if (SosSiren.nodes) {
+      const [osc, lfo, gain] = SosSiren.nodes;
+      try { osc.stop(); lfo.stop(); gain.disconnect(); } catch (e) {}
+      SosSiren.nodes = null;
+    }
+    clearInterval(SosSiren.vibTimer);
+    if (navigator.vibrate) navigator.vibrate(0);
+    const btn = document.getElementById('sosSirenStopBtn');
+    if (btn) btn.remove();
+  }
+
+  function showSosSirenStopButton() {
+    if (document.getElementById('sosSirenStopBtn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'sosSirenStopBtn';
+    btn.textContent = '🔇 หยุดเสียงไซเรน';
+    btn.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20000;' +
+      'background:#c81e1e;color:#fff;border:3px solid #fff;border-radius:999px;padding:14px 24px;' +
+      'font-size:1.15rem;font-weight:800;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.4);pointer-events:auto';
+    btn.addEventListener('click', stopSosSiren);
+    document.body.appendChild(btn);
+  }
+
   function updateNetworkAndQueueUI() {
     const online = navigator.onLine;
     const q = store.lget(SOS_OFFLINE_QUEUE, []);
@@ -5466,7 +5530,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
 
   async function executeSosEmergency(method, customMessage, isTestMode) {
     SosState.isTestMode = !!isTestMode;
-    playSosAlertTone();
+    startSosSiren();
     // ห้ามให้การหาพิกัดทำให้ SOS ช้า: รอไม่เกิน 4 วินาทีแล้วส่งต่อเลย
     const loc = SosState.lastLoc || await Promise.race([
       getLocation({ quiet: true, silent: true }).catch(() => null),

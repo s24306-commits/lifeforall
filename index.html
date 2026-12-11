@@ -4845,7 +4845,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
       e.preventDefault();
       const query = $('#navQuery').value.trim();
       if (NavState.cat === 'general' && !query) return showError(new Error('กรุณาพิมพ์หรือพูดชื่อสถานที่'));
-      const loc = State.loc || await getLocation({ quiet: true });
+      const loc = await getLocation({ quiet: true });
       const res = await call('nav.search', { query, category: NavState.cat, lat: loc ? loc.lat : '', lng: loc ? loc.lng : '' }, { loading: 'กำลังค้นหา...' });
       if (!res) return;
       NavState.lastPlaces = res.places;
@@ -4885,7 +4885,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
       if (r) { e.target.reset(); $('#navReportUseLoc').checked = true; Dlg.fire({ icon: 'success', title: 'ส่งรายงานแล้ว', text: r.message }); }
     });
     $('#navNearbyBtn').addEventListener('click', async () => {
-      const loc = State.loc || await getLocation();
+      const loc = await getLocation();
       if (!loc) return;
       const r = await call('nav.nearbyReports', { lat: loc.lat, lng: loc.lng, radius: $('#navNearbyRadius').value }, { loading: 'กำลังโหลด...' });
       if (!r) return;

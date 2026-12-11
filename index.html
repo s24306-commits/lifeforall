@@ -4786,7 +4786,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   }
 
   async function navRoute(p) {
-    let loc = State.loc || await getLocation();
+    let loc = await getLocation();
     if (!loc) return;
     const res = await call('nav.route', { originLat: loc.lat, originLng: loc.lng, destLat: p.lat, destLng: p.lng, destName: p.name || p.placeName,
                                           mode: $('#navMode').value }, { loading: 'กำลังหาเส้นทาง...' });

@@ -7221,5 +7221,71 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
 </script>
 
   <script src="./super-admin-runtime.js"></script>
+<script>
+/* ===== กล้องสดในหน้านำทาง ===== */
+(function () {
+  const view = document.getElementById('view-navigation');
+  if (!view) return;
+
+  const card = document.createElement('div');
+  card.className = 'card-lfa mb-3';
+  card.innerHTML =
+    '<h2 class="card-lfa-title">📷 กล้องนำทาง</h2>' +
+    '<video playsinline muted hidden aria-label="ภาพจากกล้อง" style="width:100%;max-height:60vh;border-radius:16px;background:#000;margin-bottom:12px"></video>' +
+    '<div class="d-flex flex-wrap gap-2">' +
+    '<button type="button" class="btn btn-lfa" data-cam="toggle">เปิดกล้อง</button>' +
+    '<button type="button" class="btn btn-lfa-outline" data-cam="flip" hidden>สลับกล้อง</button>' +
+    '</div><p class="mt-2 mb-0" aria-live="polite"></p>';
+  view.querySelector('.page-header').after(card);
+
+  const video = card.querySelector('video');
+  const toggle = card.querySelector('[data-cam="toggle"]');
+  const flip = card.querySelector('[data-cam="flip"]');
+  const status = card.querySelector('p');
+  let stream = null, facing = 'environment', request = 0;
+
+  function stop() {
+    request++;
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    stream = null;
+    video.srcObject = null;
+    video.hidden = true;
+    flip.hidden = true;
+    toggle.textContent = 'เปิดกล้อง';
+    status.textContent = '';
+  }
+
+  async function start() {
+    stop();
+    const mine = request;
+    status.textContent = 'กำลังเปิดกล้อง...';
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing } }, audio: false });
+      if (mine !== request) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      stream = s;
+      video.srcObject = s;
+      video.hidden = false;
+      flip.hidden = false;
+      toggle.textContent = 'ปิดกล้อง';
+      status.textContent = 'เปิดกล้องแล้ว';
+      await video.play();
+    } catch (e) {
+      if (mine !== request) return;
+      status.textContent =
+        e.name === 'NotAllowedError' ? 'ยังไม่ได้อนุญาตกล้อง กดไอคอนข้างช่องที่อยู่เว็บเพื่ออนุญาต' :
+        e.name === 'NotFoundError' ? 'ไม่พบกล้องในเครื่องนี้' :
+        e.name === 'NotReadableError' ? 'กล้องถูกโปรแกรมอื่นใช้อยู่' :
+        'เปิดกล้องไม่ได้ (' + e.name + ')';
+    }
+  }
+
+  toggle.addEventListener('click', function () { if (stream) stop(); else start(); });
+  flip.addEventListener('click', function () { facing = facing === 'environment' ? 'user' : 'environment'; start(); });
+
+  // ปิดกล้องเองเมื่อออกจากหน้านำทาง
+  new MutationObserver(function () { if (!view.classList.contains('active')) stop(); })
+    .observe(view, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
 </body>
 </html>

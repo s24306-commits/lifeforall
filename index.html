@@ -3081,6 +3081,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, () => GTTS.unlock(), { capture: true, passive: true }));
 
   /** อ่านออกเสียงอัตโนมัติเมื่อผู้ใช้เปิด "อ่านผลลัพธ์อัตโนมัติ" */
+  window.LFA_TTS = TTS; // ให้โมดูลนำทางด้วยกล้อง (ar-nav.js) ใช้เสียงเดียวกับทั้งแอป
   function autoSpeak(text) {
     announce(text);
     if (State.settings && State.settings.ttsEnabled) TTS.speak(text);
@@ -4788,6 +4789,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   async function navRoute(p) {
     let loc = await getLocation();
     if (!loc) return;
+    window.lfaNavDest = { lat: Number(p.lat), lng: Number(p.lng), name: p.name || p.placeName || '' };
     const res = await call('nav.route', { originLat: loc.lat, originLng: loc.lng, destLat: p.lat, destLng: p.lng, destName: p.name || p.placeName,
                                           mode: $('#navMode').value }, { loading: 'กำลังหาเส้นทาง...' });
     if (!res) return;
@@ -4797,10 +4799,15 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
       <ul class="warning-list mb-3">${res.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
       <ol class="ps-3">${res.steps.map(s => `<li class="mb-2">${esc(s.instruction)} <span class="text-muted-lfa small">(${esc(s.distance)})</span></li>`).join('')}</ol>
       ${res.nearbyIssues.length ? '<h3 class="h6 fw-bold">ปัญหาที่มีผู้รายงานใกล้ปลายทาง</h3><ul class="list-lfa">' + res.nearbyIssues.map(reportItem).join('') + '</ul>' : ''}
+      <button type="button" class="btn btn-lfa btn-xl w-100 mb-2" id="navArStart"><i class="bi bi-camera-video me-1" aria-hidden="true"></i>เริ่มเดินนำทางด้วยกล้อง (ลูกศร + เสียงบอกทาง)</button>
       <div class="d-flex flex-wrap gap-2 mt-2">
         <button type="button" class="btn btn-lfa" id="navRouteSpeak"><i class="bi bi-volume-up me-1" aria-hidden="true"></i>อ่านเส้นทาง</button>
         <a class="btn btn-lfa-outline" href="${esc(res.googleMapsUrl)}" target="_blank" rel="noopener"><i class="bi bi-compass me-1" aria-hidden="true"></i>นำทางด้วย Google Maps</a>
       </div>`;
+    $('#navArStart').onclick = () => {
+      if (window.LFA_AR) window.LFA_AR.start(window.lfaNavDest);
+      else showError(new Error('โมดูลนำทางด้วยกล้องยังโหลดไม่เสร็จ ลองใหม่อีกครั้ง'));
+    };
     $('#navRouteSpeak').onclick = () => TTS.speak('ระยะทาง ' + res.distance + ' ใช้เวลา ' + res.duration + '. ' +
       res.steps.map(s => 'ขั้นที่ ' + s.no + ' ' + s.instruction).join('. ') + '. ' + res.warnings.join(' '));
     autoSpeak(res.spokenText);
@@ -7221,6 +7228,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
 </script>
 
   <script src="./super-admin-runtime.js"></script>
+  <script src="./ar-nav.js"></script>
 <script>
 /* ===== กล้องสดในหน้านำทาง ===== */
 (function () {

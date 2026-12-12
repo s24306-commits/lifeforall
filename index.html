@@ -4349,7 +4349,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
       this.status('กำลังคิด...');
       this.beep(880);
       const cam = Cameras.vision, v = $('#visionVideo');
-      const payload = { question: text, history: this.history.slice(-6), safetyNoted: this.safetyNoted };
+            const payload = { question: (window.lfaNavHint ? 'ผู้ใช้กำลังเดินและให้ช่วยนำทางจากภาพกล้อง ตอบสั้น ๆ บอกสิ่งกีดขวางและทิศทางที่ควรไป: ' : '') + text, history: this.history.slice(-6), safetyNoted: this.safetyNoted };
       // ความละเอียดเท่าปุ่ม "วิเคราะห์ภาพ" (1280px) เพื่อให้อ่านตัวหนังสือ/ธนบัตรได้แม่นเท่ากัน
       if (cam.stream && v.videoWidth) { const img = Live.frame(v, 1280, 0.85); payload.image = img.data; payload.mimeType = img.mimeType; }
       try {
@@ -7285,6 +7285,33 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   // ปิดกล้องเองเมื่อออกจากหน้านำทาง
   new MutationObserver(function () { if (!view.classList.contains('active')) stop(); })
     .observe(view, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
+<script>
+/* ===== ปุ่ม "นำทางด้วยกล้อง + AI" ในหน้านำทาง ===== */
+(function () {
+  const view = document.getElementById('view-navigation');
+  if (!view) return;
+  const card = document.createElement('div');
+  card.className = 'card-lfa mb-3';
+  card.innerHTML =
+    '<h2 class="card-lfa-title">🧭 นำทางด้วยกล้อง + AI</h2>' +
+    '<p class="mb-2">เปิดกล้องแล้วคุยกับ AI ให้ช่วยดูทางข้างหน้า บอกสิ่งกีดขวาง และบอกทิศทาง</p>' +
+    '<button type="button" class="btn btn-lfa btn-xl w-100" id="navAiStart">เริ่มนำทางด้วยกล้อง + AI</button>';
+  view.querySelector('.page-header').after(card);
+  document.getElementById('navAiStart').addEventListener('click', function () {
+    window.lfaNavHint = true;
+    const go = document.querySelector('[data-view="vision"]');
+    if (go) go.click();
+    setTimeout(function () {
+      const cam = document.getElementById('visionCamOpen');
+      if (cam) cam.click();
+      setTimeout(function () {
+        const talk = document.getElementById('talkToggle');
+        if (talk && talk.getAttribute('aria-pressed') !== 'true') talk.click();
+      }, 1200);
+    }, 500);
+  });
 })();
 </script>
 </body>

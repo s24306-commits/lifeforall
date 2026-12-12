@@ -2913,6 +2913,9 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
     speak(text, o) {
       o = o || {};
       if (!String(text || '').trim()) return;
+      // รอให้เสียง "กดปุ่ม ..." พูดจบก่อน (buttonvoice.js)
+      const bv = window.LFA_ButtonVoice;
+      if (!o.fromButton && bv && bv.hold(() => this.speak(text, o))) return;
       if (!o.device && GTTS.enabled()) { if (o.interrupt !== false) this.stop(); GTTS.speak(text, o); return; }
       this.deviceSpeak(text, o);
     },
@@ -7322,6 +7325,6 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   });
 })();
 </script>
-  <script src="buttonvoice.js"></script>
+  <script src="buttonvoice.js?v=2"></script>
 </body>
 </html>

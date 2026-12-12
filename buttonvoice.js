@@ -39,6 +39,7 @@
     Object.keys(window.LFA_BUTTON_DICT).forEach((k) => { DICT[k] = Object.assign(DICT[k] || {}, window.LFA_BUTTON_DICT[k]); });
   }
   const STATE_WORDS = { th: ['เปิด', 'ปิด'], en: ['on', 'off'], ja: ['オン', 'オフ'], zh: ['开', '关'], ko: ['켜짐', '꺼짐'] };
+  const PREFIX = { th: 'กดปุ่ม ', en: 'Pressed ' };
   const BASE_LANGS = ['th-TH', 'en-US', 'en-GB', 'ja-JP', 'zh-CN', 'zh-TW', 'ko-KR', 'vi-VN', 'id-ID', 'ms-MY', 'hi-IN',
     'ar-SA', 'fr-FR', 'de-DE', 'es-ES', 'pt-BR', 'ru-RU', 'it-IT', 'lo-LA', 'my-MM', 'km-KH'];
 
@@ -65,16 +66,56 @@
     const hit = list.find((x) => x[1] === l) || list.find((x) => x[1].slice(0, 2) === p);
     return hit ? hit[0] : null;
   }
+  /* ---------- ให้เสียงอื่นของแอปรอจนพูดชื่อปุ่มจบ (ไม่ตัดกัน) ---------- */
+  let held = [], holding = false, turn = 0, poll = null;
+  function beginHold() {
+    turn++; held = []; holding = true;
+    clearInterval(poll);
+  }
+  function endHold() {
+    if (!holding) return;
+    holding = false;
+    clearInterval(poll);
+    const list = held; held = [];
+    list.forEach((fn) => fn());
+  }
+  function endWhenQuiet(isBusy) {
+    const mine = turn, start = Date.now();
+    clearInterval(poll);
+    poll = setInterval(() => {
+      const ms = Date.now() - start;
+      if (mine === turn && ms > 400 && (!isBusy() || ms > 6000)) endHold();
+    }, 150);
+  }
+  /** แอปเรียกก่อนพูด: ถ้ากำลังพูดชื่อปุ่มอยู่จะเก็บไว้พูดต่อทีหลัง (คืน true) */
+  window.LFA_ButtonVoice = { hold: (fn) => { if (holding) held.push(fn); return holding; } };
+
+  let current = null; // เก็บอ้างอิงไว้ ไม่ให้ Chrome เก็บกวาดทิ้งก่อนพูดจบ
   function say(text, lang) {
-    if (!synth || !text) return;
-    synth.cancel(); // กดรัว ๆ ไม่ให้คิวสะสม
+    if (!text) return endHold();
+    const v = findVoice(lang);
+    // เครื่องไม่มีเสียงภาษานี้ → ใช้ระบบเสียงของแอป (เป็นเสียง Gemini ถ้าผู้ใช้เลือกไว้ในตั้งค่า)
+    const app = window.LFA_TTS;
+    if (!v && app) {
+      app.speak(text, { lang, fromButton: true });
+      endWhenQuiet(() => app.isBusy());
+      return;
+    }
+    if (!synth) return endHold();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
-    const v = findVoice(lang);
     if (v) u.voice = v;
     const r = $('#a11yForm [name="ttsRate"]');
     u.rate = Math.min(2, Math.max(0.6, (Number(r && r.value) || 1) * 1.1));
-    synth.speak(u);
+    current = u;
+    if (app) app.stop(); else synth.cancel(); // กดรัว ๆ ไม่ให้คิวสะสม
+    // Chrome บางรุ่นทิ้งเสียงที่สั่งพูดทันทีหลัง cancel() จึงหน่วงเล็กน้อย
+    setTimeout(() => {
+      if (u !== current) return; // มีการกดใหม่แล้ว
+      try { synth.resume(); } catch (e) { /* ignore */ }
+      synth.speak(u);
+      endWhenQuiet(() => synth.speaking || synth.pending);
+    }, 80);
   }
 
   /* ---------- เสียงคลิก ---------- */
@@ -170,7 +211,7 @@
 
   /* ---------- พูดชื่อปุ่ม ---------- */
   let seq = 0, last = { k: '', t: 0 };
-  async function announce(el, label) {
+  async function announce(el, label, pressed) {
     const my = ++seq;
     const lang = targetLang();
     const r = await translate(label.length > 80 ? label.slice(0, 80) : label, lang);
@@ -179,6 +220,8 @@
     const st = el ? stateOf(el) : -1;
     const words = STATE_WORDS[r.lang.slice(0, 2).toLowerCase()];
     if (st >= 0 && words) out += ', ' + words[st];
+    const prefix = pressed && PREFIX[r.lang.slice(0, 2).toLowerCase()];
+    if (prefix && !/^(กด|press)/i.test(out)) out = prefix + out;
     say(out, r.lang);
   }
 
@@ -188,13 +231,15 @@
     if (e.isTrusted === false) return;                 // ข้ามการ .click() ที่โค้ดสั่งเอง (เช่น โทรอัตโนมัติ)
     if (el.dataset && el.dataset.voiceSkip) return;
     tick();
-    if (!prefs.speak || !synth || micBusy()) return;
+    if (!prefs.speak || (!synth && !window.LFA_TTS) || micBusy()) return;
     const label = labelOf(el);
     if (!label) return;
     const now = Date.now();
     if (label === last.k && now - last.t < 350) return; // กันซ้ำจาก label + input
     last = { k: label, t: now };
-    setTimeout(() => announce(el, label), 30);         // รอให้ปุ่มสลับสถานะ (เปิด/ปิด) ก่อนอ่าน
+    beginHold(); // ตัวดักนี้ทำงานก่อนโค้ดของปุ่ม เสียงอื่นที่ปุ่มสั่งพูดจะรอคิว
+    const pressed = !/^(checkbox|radio)$/.test(el.type || '');
+    setTimeout(() => announce(el, label, pressed), 30); // รอให้ปุ่มสลับสถานะ (เปิด/ปิด) ก่อนอ่าน
   }, true);
 
   /* ---------- การ์ดตั้งค่า ---------- */

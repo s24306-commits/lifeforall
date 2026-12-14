@@ -3085,6 +3085,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
 
   /** อ่านออกเสียงอัตโนมัติเมื่อผู้ใช้เปิด "อ่านผลลัพธ์อัตโนมัติ" */
   window.LFA_TTS = TTS; // ให้โมดูลนำทางด้วยกล้อง (ar-nav.js) ใช้เสียงเดียวกับทั้งแอป
+    window.LFA_VISION_ASK = function (b64, mime, q) { return api('vision.ask', { image: b64, mimeType: mime, question: q, previousAnswer: '' }, { silent: true }); };
   function autoSpeak(text) {
     announce(text);
     if (State.settings && State.settings.ttsEnabled) TTS.speak(text);
@@ -7233,5 +7234,131 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   <script src="./super-admin-runtime.js"></script>
   <script src="./ar-nav.js"></script>
   <script src="buttonvoice.js?v=2"></script>
+<script>
+/* ===== เตือนสิ่งกีดขวาง/บันได/ประตู ด้วย AI ระหว่างนำทางด้วยกล้อง ===== */
+(function () {
+  var Q = 'คุณช่วยนำทางคนตาบอดที่กำลังเดินอยู่ ดูภาพจากกล้องหน้าตัวผู้เดิน ตรวจเฉพาะสิ่งที่อยู่ข้างหน้าในระยะประมาณ 3 เมตร ' +
+    'ตอบเป็นบรรทัดเดียวในรูปแบบนี้เท่านั้น ห้ามมีข้อความอื่น: ' +
+    'ชนิด=<ปลอดภัย|บันไดขึ้น|บันไดลง|ประตู|สิ่งกีดขวาง|หลุมหรือต่างระดับ|คนหรือรถ|ภาพไม่ชัด>; หลบ=<ซ้าย|ขวา|หยุด|->; ระยะ=<ตัวเลขเมตร> ' +
+    'ถ้าภาพมืดหรือเบลอจนมองไม่ออก ให้ตอบ ชนิด=ภาพไม่ชัด';
+  var FAST = 5000, SLOW = 20000;
+  var cur = null;
+
+  function say(t) {
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+    try {
+      if (window.LFA_TTS && window.LFA_TTS.speak) { window.LFA_TTS.speak(t, { interrupt: true }); return; }
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(t); u.lang = 'th-TH'; speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function banner(text, level) {
+    if (!cur) return;
+    var b = cur.banner;
+    b.textContent = text;
+    b.style.background = level === 'bad' ? '#b91c1cee' : level === 'warn' ? '#92400edd' : '#14532ddd';
+    b.style.fontSize = level === 'bad' ? '1.4rem' : '1rem';
+  }
+
+  function parse(res) {
+    var a = String((res && (res.answer || res.spokenText)) || '');
+    var kind = (a.match(/ชนิด\s*=\s*([^;\n]+)/) || [])[1];
+    var side = (a.match(/หลบ\s*=\s*([^;\n]+)/) || [])[1] || '';
+    var dist = parseFloat((a.match(/ระยะ\s*=\s*([0-9.]+)/) || [])[1]) || 0;
+    if (!kind) {
+      var words = ['บันได', 'ประตู', 'สิ่งกีดขวาง', 'หลุม', 'ต่างระดับ'];
+      for (var i = 0; i < words.length; i++) {
+        var p = a.indexOf(words[i]);
+        if (p > -1 && a.slice(Math.max(0, p - 8), p).indexOf('ไม่') === -1) { kind = words[i]; break; }
+      }
+      if (!kind) kind = 'ปลอดภัย';
+      side = a.indexOf('ซ้าย') > -1 ? 'ซ้าย' : a.indexOf('ขวา') > -1 ? 'ขวา' : '';
+    }
+    kind = kind.trim(); side = side.trim();
+    return { kind: kind, side: (side === 'ซ้าย' || side === 'ขวา') ? side : '', dist: dist };
+  }
+
+  function message(r) {
+    var far = r.dist > 0 ? ' ห่างประมาณ ' + Math.round(r.dist) + ' เมตร' : '';
+    var dodge = r.side ? ' ให้หลบไปทาง' + r.side : ' ให้หยุดแล้วหาทางอื่น';
+    var k = r.kind;
+    if (k.indexOf('ปลอดภัย') > -1) return null;
+    if (k.indexOf('ภาพไม่ชัด') > -1) return 'ภาพจากกล้องไม่ชัด ให้ระวังเป็นพิเศษ';
+    if (k.indexOf('บันไดขึ้น') > -1) return 'ระวัง ข้างหน้ามีบันไดขึ้น' + far + ' หยุดก่อน';
+    if (k.indexOf('บันไดลง') > -1) return 'ระวัง ข้างหน้ามีบันไดลง' + far + ' หยุดก่อน';
+    if (k.indexOf('บันได') > -1) return 'ระวัง ข้างหน้ามีบันได' + far + ' หยุดก่อน';
+    if (k.indexOf('ประตู') > -1) return 'ข้างหน้ามีประตู' + far + dodge;
+    if (k.indexOf('หลุม') > -1 || k.indexOf('ต่างระดับ') > -1) return 'ระวัง ข้างหน้ามีหลุมหรือพื้นต่างระดับ' + far + ' หยุดก่อน';
+    if (k.indexOf('คนหรือรถ') > -1) return 'มีคนหรือรถอยู่ข้างหน้า' + far + ' ให้ชะลอ และ' + dodge.trim();
+    return 'มีสิ่งกีดขวางข้างหน้า' + far + dodge;
+  }
+
+  function grab(video) {
+    var w = video.videoWidth, h = video.videoHeight;
+    if (!w || !h) return null;
+    var k = Math.min(1, 640 / Math.max(w, h));
+    var c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.7).split(',')[1];
+  }
+
+  function schedule(ms) {
+    if (!cur) return;
+    var me = cur;
+    me.timer = setTimeout(function () { tick(me); }, ms);
+  }
+
+  function tick(me) {
+    if (cur !== me) return;
+    var video = me.overlay.querySelector('video');
+    var img = video && grab(video);
+    if (!img) return schedule(1000);
+    if (!window.LFA_VISION_ASK) { banner('ยังไม่ได้เปิดระบบเตือนสิ่งกีดขวาง', 'warn'); return; }
+    window.LFA_VISION_ASK(img, 'image/jpeg', Q).then(function (res) {
+      if (cur !== me) return;
+      me.wait = FAST;
+      var r = parse(res), msg = message(r);
+      if (!msg) { banner('🛡 ตรวจทางข้างหน้าด้วย AI: ปลอดภัย', 'ok'); return; }
+      if (r.kind.indexOf('ภาพไม่ชัด') > -1) {
+        banner('⚠ ภาพไม่ชัด ระวังเป็นพิเศษ', 'warn');
+        if (Date.now() - me.lastBlur > 20000) { me.lastBlur = Date.now(); say(msg); }
+        return;
+      }
+      banner('⚠ ' + msg, 'bad');
+      say(msg);
+    }, function (e) {
+      if (cur !== me) return;
+      if (e && e.code === 'AUTH') { banner('กรุณาเข้าสู่ระบบ เพื่อใช้ระบบเตือนสิ่งกีดขวาง', 'warn'); me.wait = 0; return; }
+      me.wait = Math.min(SLOW, (me.wait || FAST) * 2);
+      banner('ระบบเตือนสิ่งกีดขวางสะดุด ให้ระวังเอง (' + (e && e.message ? e.message : 'ไม่ทราบสาเหตุ') + ')', 'warn');
+    }).then(function () {
+      if (cur === me && me.wait) schedule(me.wait);
+    });
+  }
+
+  function begin(overlay) {
+    var b = document.createElement('div');
+    b.setAttribute('role', 'alert'); b.setAttribute('aria-live', 'assertive');
+    b.style.cssText = 'position:absolute;left:12px;right:12px;top:150px;z-index:5;color:#fff;font-weight:800;' +
+      'border-radius:14px;padding:10px 14px;text-shadow:0 1px 3px #000;pointer-events:none';
+    overlay.appendChild(b);
+    cur = { overlay: overlay, banner: b, timer: 0, wait: FAST, lastBlur: 0 };
+    banner('🛡 เริ่มตรวจทางข้างหน้าด้วย AI...', 'ok');
+    schedule(2500);
+  }
+  function end() {
+    if (cur) clearTimeout(cur.timer);
+    cur = null;
+  }
+
+  setInterval(function () {
+    var ov = document.getElementById('lfaArOverlay');
+    if (ov && (!cur || cur.overlay !== ov)) { end(); begin(ov); }
+    else if (!ov && cur) end();
+  }, 1000);
+})();
+</script>
 </body>
 </html>

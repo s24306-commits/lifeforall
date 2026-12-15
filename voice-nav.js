@@ -1,5 +1,5 @@
 /*!
- * LIFE FOR ALL - Voice Navigation + Live Obstacle Camera  v1.0
+ * LIFE FOR ALL - Voice Navigation + Live Obstacle Camera  v1.1
  * วิธีติดตั้ง: ใส่บรรทัดนี้ก่อน </body> ของ index.html
  *   <script src="voice-nav.js" defer></script>
  *
@@ -21,6 +21,8 @@
 
   var CFG = Object.assign({
     showLauncher: true,
+    onlyOnNavPage: true,   // แสดงปุ่มลอยเฉพาะตอนอยู่หน้า Smart Navigation
+    navHeadingText: 'Smart Navigation',
     lang: 'th-TH',
     walk: { far: 50, near: 15, arrive: 20, offRoute: 40 },
     car: { far: 300, near: 60, arrive: 30, offRoute: 70 },
@@ -402,7 +404,7 @@
   function build() {
     var css = document.createElement('style');
     css.textContent =
-      '#lfavn-launch{position:fixed;right:24px;bottom:130px;z-index:9000;background:#5b21b6;color:#fff;border:3px solid #fff;border-radius:999px;padding:14px 20px;font:700 18px/1 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}' +
+      '#lfavn-launch{position:fixed;right:24px;bottom:130px;z-index:9000;background:#5b21b6;color:#fff;border:3px solid #fff;border-radius:999px;width:56px;height:56px;padding:0;font:28px/1 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}' +
       '#lfavn-panel{position:fixed;right:16px;bottom:16px;z-index:9500;width:min(94vw,390px);max-height:88vh;overflow:auto;background:#fff;color:#111;border:3px solid #5b21b6;border-radius:16px;padding:14px;font:16px/1.4 system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.4)}' +
       '#lfavn-panel[hidden],#lfavn-panel [hidden],#lfavn-launch[hidden]{display:none!important}' +
       '#lfavn-panel h2{margin:0 0 8px;font-size:20px;color:#5b21b6}' +
@@ -420,7 +422,7 @@
 
     var wrap = document.createElement('div');
     wrap.innerHTML =
-      '<button id="lfavn-launch" type="button" aria-label="เปิดระบบนำทางด้วยเสียง">🧭 นำทางด้วยเสียง</button>' +
+      '<button id="lfavn-launch" type="button" aria-label="เปิดระบบนำทางด้วยเสียง" title="นำทางด้วยเสียง">🧭</button>' +
       '<section id="lfavn-panel" role="dialog" aria-label="นำทางด้วยเสียง" hidden>' +
       '<div class="row" style="justify-content:space-between"><h2>นำทางด้วยเสียง</h2><button id="lfavn-close" class="sec" type="button" aria-label="ปิดหน้าต่าง">ปิด</button></div>' +
       '<div class="row"><input id="lfavn-q" type="text" placeholder="พิมพ์หรือพูดชื่อสถานที่" aria-label="ชื่อสถานที่ปลายทาง">' +
@@ -444,10 +446,12 @@
       list: g('list'), stop: g('stop'), status: g('status'), videoWrap: g('vw'), video: g('video'),
       mode: g('mode'), rate: g('rate'), autocam: g('autocam'), camBtn: g('cam')
     };
-    if (!CFG.showLauncher) ui.launch.hidden = true;
+    ui.launch.hidden = true;
+    setInterval(syncLauncher, 700);
+    syncLauncher();
 
     ui.launch.addEventListener('click', open);
-    ui.close.addEventListener('click', function () { ui.panel.hidden = true; if (CFG.showLauncher) ui.launch.hidden = false; });
+    ui.close.addEventListener('click', function () { ui.panel.hidden = true; syncLauncher(); });
     ui.go.addEventListener('click', function () { search(ui.q.value, false); });
     ui.q.addEventListener('keydown', function (e) { if (e.key === 'Enter') search(ui.q.value, false); });
     ui.mic.addEventListener('click', listen);
@@ -463,7 +467,20 @@
   }
 
   function open() {
-    ui.panel.hidden = false; ui.launch.hidden = true; ui.q.focus();
+    ui.panel.hidden = false; syncLauncher(); ui.q.focus();
+  }
+
+  function navPageVisible() {
+    var hs = document.querySelectorAll('h1,h2,h3'), re = new RegExp(CFG.navHeadingText, 'i');
+    for (var i = 0; i < hs.length; i++) {
+      if (re.test(hs[i].textContent) && hs[i].offsetParent !== null) return true;
+    }
+    return false;
+  }
+  function syncLauncher() {
+    if (!ui.launch) return;
+    var show = CFG.showLauncher && (!CFG.onlyOnNavPage || navPageVisible());
+    ui.launch.hidden = !show || !ui.panel.hidden;
   }
 
   function init() { build(); }
@@ -471,6 +488,7 @@
 
   /* ---------------- API สาธารณะ ---------------- */
   window.LFAVoiceNav = {
+    version: '1.1',
     open: open,
     start: function (dest) { if (!ui.panel) return; startNav({ name: dest.name || 'ปลายทาง', lat: +dest.lat, lng: +dest.lng }); },
     stop: function () { stopNav(false); },

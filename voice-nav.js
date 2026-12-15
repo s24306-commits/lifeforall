@@ -80,7 +80,16 @@
   function say(text, prio) {
     prio = prio || 0;
     if (ui.status) ui.status.textContent = text;
+    var app = window.LFA_TTS;
+    if (app && typeof app.speak === 'function') {
+      try {
+        // คำสั่งนำทางล่าสุดสำคัญที่สุด จึงตัดคำสั่งเก่าทิ้ง ส่วนข้อมูลทั่วไปต่อคิว
+        app.speak(text, { interrupt: prio >= 1, rate: rate });
+        return;
+      } catch (e) { /* ใช้ระบบเสียงของ voice-nav เองแทน */ }
+    }
     if (!synth) return;
+    if (!voice && ui.status) ui.status.textContent = text + ' (เครื่องนี้ไม่มีเสียงภาษาไทย ติดตั้งเสียงไทยในการตั้งค่าเครื่อง)';
     if (prio === 1) queue = queue.filter(function (q) { return q.prio !== 1; });
     if (prio >= 2) {
       if (cur && cur.prio < 2) queue.unshift(cur);
@@ -93,7 +102,11 @@
       pump();
     }
   }
-  function hush() { queue = []; curU = null; cur = null; if (synth) synth.cancel(); }
+  function hush() {
+    queue = []; curU = null; cur = null;
+    if (window.LFA_TTS && typeof window.LFA_TTS.stop === 'function') { try { window.LFA_TTS.stop(); } catch (e) { /* ignore */ } }
+    else if (synth) synth.cancel();
+  }
 
   function beep() {
     try {
@@ -186,7 +199,7 @@
       say('ได้เส้นทางใหม่แล้ว ' + lead, 1);
     } else {
       var mins = Math.max(1, Math.round(route.duration / 60));
-      say('เริ่มนำทางไป ' + S.dest.name + ' ระยะทาง ' + fmt(route.distance) + ' ประมาณ ' + mins + ' นาที ' + lead, 1);
+      say('ระบบนี้เป็นตัวช่วยเสริม ไม่แทนไม้เท้าขาว โปรดระวังรอบตัว เริ่มนำทางไป ' + S.dest.name + ' ระยะทาง ' + fmt(route.distance) + ' ประมาณ ' + mins + ' นาที ' + lead, 1);
     }
   }
 
@@ -249,7 +262,7 @@
     rate = parseFloat(ui.rate.value) || 1;
     S.dest = dest; S.active = true;
     ui.stop.hidden = false;
-    say('ระบบนี้เป็นตัวช่วยเสริม ไม่แทนไม้เท้าขาว โปรดระวังรอบตัวเสมอ', 0);
+    say('กำลังหาเส้นทาง', 0);
     getPos().then(function (p) {
       S.pos = p;
       return fetchRoute(p, [dest.lat, dest.lng], S.mode);
@@ -447,6 +460,7 @@
       '<label>ความเร็วเสียง <select id="lfavn-rate"><option value="0.85">ช้า</option><option value="1" selected>ปกติ</option><option value="1.2">เร็ว</option></select></label></div>' +
       '<div class="row"><label><input id="lfavn-autocam" type="checkbox" checked> เปิดกล้องตรวจสิ่งกีดขวางอัตโนมัติเมื่อเริ่มนำทาง</label></div>' +
       '<button id="lfavn-cam" class="sec" type="button">เปิดกล้องตรวจสิ่งกีดขวาง</button>' +
+      '<button id="lfavn-test" class="sec" type="button" style="margin-top:8px;width:100%">ทดสอบเสียง</button>' +
       '<small>เป็นตัวช่วยเสริมเท่านั้น ไม่สามารถรับประกันความปลอดภัย ใช้ไม้เท้าขาวหรืออุปกรณ์ช่วยตามปกติ · กด Esc เพื่อหยุดทุกอย่าง</small>' +
       '</section>';
     document.body.appendChild(wrap);
@@ -455,7 +469,7 @@
     ui = {
       launch: g('launch'), panel: g('panel'), close: g('close'), q: g('q'), mic: g('mic'), go: g('go'),
       list: g('list'), stop: g('stop'), status: g('status'), videoWrap: g('vw'), video: g('video'),
-      mode: g('mode'), rate: g('rate'), autocam: g('autocam'), camBtn: g('cam')
+      mode: g('mode'), rate: g('rate'), autocam: g('autocam'), camBtn: g('cam'), test: g('test')
     };
     if (!CFG.showLauncher) ui.launch.hidden = true;
 
@@ -464,6 +478,15 @@
     ui.go.addEventListener('click', function () { search(ui.q.value, false); });
     ui.q.addEventListener('keydown', function (e) { if (e.key === 'Enter') search(ui.q.value, false); });
     ui.mic.addEventListener('click', listen);
+    ui.test.addEventListener('click', function () {
+      rate = parseFloat(ui.rate.value) || 1;
+      var vs = synth ? synth.getVoices() : [], th = 0;
+      for (var i = 0; i < vs.length; i++) { if (/^th/i.test(vs[i].lang)) th++; }
+      var info = 'ผลตรวจ ระบบเสียงของแอป ' + (window.LFA_TTS ? 'พบ' : 'ไม่พบ') +
+        ' เสียงภาษาไทยในเครื่อง ' + th + ' เสียง' + (th ? '' : ' ต้องติดตั้งเสียงไทยหรือใช้เสียง Gemini');
+      say('ทดสอบเสียงนำทาง อีก 100 เมตร เลี้ยวซ้าย', 1);
+      setTimeout(function () { if (ui.status) ui.status.textContent = info; }, 80);
+    });
     ui.stop.addEventListener('click', function () { stopNav(false); });
     ui.camBtn.addEventListener('click', function () { if (S.cam) stopCam(); else startCam(); });
     document.addEventListener('keydown', function (e) {

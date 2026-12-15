@@ -2923,15 +2923,33 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
       o = o || {};
       if (!this.supported) { announce(text); return; }
       if (o.interrupt !== false) this.stop();
-      this.chunks(text).forEach(c => {
-        const u = new SpeechSynthesisUtterance(c);
-        u.lang = o.lang || this.lang();
-        u.rate = o.rate || this.rate();
-        if (this.voice && (!o.lang || o.lang === this.lang())) u.voice = this.voice;
-        u.onstart = () => this.setSpeaking(true);
-        u.onend = u.onerror = () => { if (!speechSynthesis.speaking && !speechSynthesis.pending) this.setSpeaking(false); };
-        speechSynthesis.speak(u);
-      });
+      // เครื่องไม่มีเสียงภาษาที่เลือก → เสียงพูดจะเงียบสนิท จึงแจ้งผู้ใช้ให้เห็นบนจอ (ครั้งเดียวต่อการเปิดแอป)
+      if (!this.voice && !this.noVoiceWarned && speechSynthesis.getVoices().length) {
+        this.noVoiceWarned = true;
+        try { toast('เครื่องนี้ไม่มีเสียงภาษาไทย จึงไม่มีเสียงพูด ติดตั้งเสียงไทยในการตั้งค่าเครื่อง หรือเลือกเสียง Gemini ในตั้งค่าแอป', 'warning'); } catch (e) { /* ignore */ }
+      }
+      // Chrome (โดยเฉพาะ Android) ทิ้งเสียงที่สั่งพูดทันทีหลัง cancel() → หน่วงเล็กน้อยหลังยกเลิกเสียงเก่า
+      // และเก็บอ้างอิง utterance ไว้ไม่ให้ถูกเก็บกวาดก่อนพูดจบ
+      if (o.interrupt !== false) this._dsInt = (this._dsInt || 0) + 1;
+      const mine = this._dsInt || 0;
+      const run = () => {
+        if (mine !== (this._dsInt || 0)) return; // มีคำสั่งพูดใหม่มาตัดแล้ว
+        if (mine === (this._dsInt || 0)) this._dsPending = false;
+        try { speechSynthesis.resume(); } catch (e) { /* ignore */ }
+        const list = this.chunks(text).map(c => {
+          const u = new SpeechSynthesisUtterance(c);
+          u.lang = o.lang || this.lang();
+          u.rate = o.rate || this.rate();
+          if (this.voice && (!o.lang || o.lang === this.lang())) u.voice = this.voice;
+          u.onstart = () => this.setSpeaking(true);
+          u.onend = u.onerror = () => { if (!speechSynthesis.speaking && !speechSynthesis.pending) this.setSpeaking(false); };
+          return u;
+        });
+        this._keep = (this._keep || []).filter(x => x && speechSynthesis.speaking).concat(list);
+        list.forEach(u => speechSynthesis.speak(u));
+      };
+      if (o.interrupt !== false || this._dsPending) { this._dsPending = true; setTimeout(run, 90); }
+      else run();
     },
     stop() { GTTS.stop(); if (this.supported) speechSynthesis.cancel(); this.setSpeaking(false); },
     /** กำลังพูดอยู่หรือไม่ (ทั้งเสียง Gemini และเสียงเครื่อง) */
@@ -2978,7 +2996,11 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
     async fetch(text, voice) {
       const key = (voice || State.settings.liveVoice) + '|' + text;
       if (this.cache.has(key)) return this.cache.get(key);
-      const res = await api('tts.speak', voice ? { text, voice } : { text }, { silent: true });
+      // ไม่รอเสียง Gemini นานเกิน 6 วินาที (นำทางต้องไว) → หมดเวลาแล้วสลับไปใช้เสียงของเครื่อง
+      const res = await Promise.race([
+        api('tts.speak', voice ? { text, voice } : { text }, { silent: true }),
+        new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('หมดเวลารอเสียง Gemini'), { code: 'TIMEOUT' })), 6000))
+      ]);
       const pcm = this.decode(res.audio, res.mimeType);
       if (text.length <= 80) {
         this.cache.set(key, pcm);
@@ -7244,12 +7266,22 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   var FAST = 5000, SLOW = 20000;
   var cur = null;
 
+  var lastMsg = '', lastAt = 0;
   function say(t) {
+    var now = Date.now();
+    var busy = !!(window.LFA_TTS && window.LFA_TTS.isBusy && window.LFA_TTS.isBusy());
+    // คำเตือนเดิมที่ยังอยู่ในภาพ: ไม่ตัดเสียงที่กำลังอ่าน และพูดซ้ำทุก 12 วินาทีเท่านั้น
+    if (t === lastMsg && (busy || now - lastAt < 12000)) return;
+    // ข้อความเปลี่ยนเล็กน้อย (เช่น ระยะ 1 เป็น 2 เมตร) ขณะกำลังอ่านอยู่ ไม่ต้องตัดกลางประโยค
+    if (t !== lastMsg && busy && now - lastAt < 6000) return;
+    lastMsg = t; lastAt = now;
+    window.LFA_LAST_WARNING = { text: t, at: now };   // ให้ปุ่ม "พูดซ้ำ" ใน ar-nav.js อ่านต่อได้
     if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
     try {
       if (window.LFA_TTS && window.LFA_TTS.speak) { window.LFA_TTS.speak(t, { interrupt: true }); return; }
       speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(t); u.lang = 'th-TH'; speechSynthesis.speak(u);
+      var u = new SpeechSynthesisUtterance(t); u.lang = 'th-TH';
+      setTimeout(function () { try { speechSynthesis.resume(); } catch (e) {} speechSynthesis.speak(u); }, 90);
     } catch (e) {}
   }
 
@@ -7280,18 +7312,18 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   }
 
   function message(r) {
-    var far = r.dist > 0 ? ' ห่างประมาณ ' + Math.round(r.dist) + ' เมตร' : '';
-    var dodge = r.side ? ' ให้หลบไปทาง' + r.side : ' ให้หยุดแล้วหาทางอื่น';
+    var far = r.dist > 0 ? 'อีก ' + Math.round(r.dist) + ' เมตร ' : 'ข้างหน้า ';
+    var dodge = r.side ? 'หลบไปทาง' + r.side : 'หยุดแล้วหาทางอื่น';
     var k = r.kind;
     if (k.indexOf('ปลอดภัย') > -1) return null;
-    if (k.indexOf('ภาพไม่ชัด') > -1) return 'ภาพจากกล้องไม่ชัด ให้ระวังเป็นพิเศษ';
-    if (k.indexOf('บันไดขึ้น') > -1) return 'ระวัง ข้างหน้ามีบันไดขึ้น' + far + ' หยุดก่อน';
-    if (k.indexOf('บันไดลง') > -1) return 'ระวัง ข้างหน้ามีบันไดลง' + far + ' หยุดก่อน';
-    if (k.indexOf('บันได') > -1) return 'ระวัง ข้างหน้ามีบันได' + far + ' หยุดก่อน';
-    if (k.indexOf('ประตู') > -1) return 'ข้างหน้ามีประตู' + far + dodge;
-    if (k.indexOf('หลุม') > -1 || k.indexOf('ต่างระดับ') > -1) return 'ระวัง ข้างหน้ามีหลุมหรือพื้นต่างระดับ' + far + ' หยุดก่อน';
-    if (k.indexOf('คนหรือรถ') > -1) return 'มีคนหรือรถอยู่ข้างหน้า' + far + ' ให้ชะลอ และ' + dodge.trim();
-    return 'มีสิ่งกีดขวางข้างหน้า' + far + dodge;
+    if (k.indexOf('ภาพไม่ชัด') > -1) return 'ภาพจากกล้องไม่ชัด โปรดระวังเป็นพิเศษ';
+    if (k.indexOf('บันไดขึ้น') > -1) return far + 'ระวังบันไดขึ้น หยุดก่อน';
+    if (k.indexOf('บันไดลง') > -1) return far + 'ระวังบันไดลง หยุดก่อน';
+    if (k.indexOf('บันได') > -1) return far + 'ระวังบันได หยุดก่อน';
+    if (k.indexOf('ประตู') > -1) return far + 'มีประตู ' + dodge;
+    if (k.indexOf('หลุม') > -1 || k.indexOf('ต่างระดับ') > -1) return far + 'ระวังหลุมหรือพื้นต่างระดับ หยุดก่อน';
+    if (k.indexOf('คนหรือรถ') > -1) return far + 'มีคนหรือรถ ชะลอ แล้ว' + dodge;
+    return far + 'มีสิ่งกีดขวาง ' + dodge;
   }
 
   function grab(video) {
@@ -7360,6 +7392,6 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   }, 1000);
 })();
 </script>
-  <script src="voice-nav.js?v=11" defer></script>
+  <script src="voice-nav.js?v=12" defer></script>
 </body>
 </html>

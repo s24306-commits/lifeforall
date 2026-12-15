@@ -365,6 +365,9 @@
     S.ui.stop.onclick = stop;
     S.ui.repeat.onclick = function () {
       var t = (S.ui.instr.textContent + ' ' + S.ui.sub.textContent).replace(/[·•|]/g, ' ').replace(/\s+/g, ' ');
+      // คำเตือนสิ่งกีดขวางล่าสุดจากกล้อง (ถ้าเพิ่งเตือนไม่เกิน 20 วินาที) อ่านก่อนข้อความนำทาง
+      var w = window.LFA_LAST_WARNING;
+      if (w && Date.now() - w.at < 20000) t = w.text + ' ' + t;
       say(t, { force: true });
     };
     S.ui.mute.onclick = function () {

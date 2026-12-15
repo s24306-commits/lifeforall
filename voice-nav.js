@@ -32,13 +32,15 @@
   var TFJS = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js';
   var COCO = 'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js';
 
-  var OBJ = {
+    var OBJ = {
     person: 'คน', bicycle: 'จักรยาน', car: 'รถยนต์', motorcycle: 'มอเตอร์ไซค์',
-    bus: 'รถบัส', truck: 'รถบรรทุก', dog: 'สุนัข', cat: 'แมว',
-    chair: 'เก้าอี้', bench: 'ม้านั่ง', couch: 'โซฟา', 'potted plant': 'กระถางต้นไม้',
-    'dining table': 'โต๊ะ', 'fire hydrant': 'ท่อดับเพลิง', 'stop sign': 'ป้ายหยุด',
-    'traffic light': 'ไฟจราจร', suitcase: 'กระเป๋าเดินทาง', backpack: 'กระเป๋าสะพาย',
-    umbrella: 'ร่ม', bed: 'เตียง', tv: 'โทรทัศน์', 'parking meter': 'เครื่องจอดรถ'
+    bus: 'รถบัส', truck: 'รถบรรทุก', train: 'รถไฟ', boat: 'เรือ',
+    'traffic light': 'ไฟจราจร', 'fire hydrant': 'ท่อดับเพลิง', 'stop sign': 'ป้ายหยุด', 'parking meter': 'เครื่องจอดรถ',
+    bench: 'ม้านั่ง', bird: 'นก', cat: 'แมว', dog: 'สุนัข', horse: 'ม้า', sheep: 'แกะ', cow: 'วัว', elephant: 'ช้าง',
+    backpack: 'กระเป๋าเป้', umbrella: 'ร่ม', handbag: 'กระเป๋าถือ', suitcase: 'กระเป๋าเดินทาง', skateboard: 'สเก็ตบอร์ด',
+    'sports ball': 'ลูกบอล', bottle: 'ขวด', chair: 'เก้าอี้', couch: 'โซฟา', 'potted plant': 'กระถางต้นไม้',
+    bed: 'เตียง', 'dining table': 'โต๊ะ', toilet: 'โถส้วม', tv: 'โทรทัศน์', laptop: 'โน้ตบุ๊ก',
+    refrigerator: 'ตู้เย็น', oven: 'เตาอบ', microwave: 'ไมโครเวฟ', sink: 'อ่างล้างมือ', book: 'หนังสือ', vase: 'แจกัน'
   };
 
   var MOD = {
@@ -349,7 +351,7 @@
     });
   }
 
-  function handle(preds, w, h) {
+   function handle(preds, w, h) {
     var best = null;
     preds.forEach(function (p) {
       var th = OBJ[p.class]; if (!th) return;
@@ -357,14 +359,18 @@
       if (area < CFG.minAreaToWarn) return;
       var cx = (b[0] + b[2] / 2) / w;
       var pos = cx < 0.35 ? 'ด้านซ้าย' : (cx > 0.65 ? 'ด้านขวา' : 'ข้างหน้า');
-      if (!best || area > best.area) best = { th: th, pos: pos, area: area, key: p.class + pos };
+      if (!best || area > best.area) best = { th: th, pos: pos, area: area, cx: cx, key: p.class + pos };
     });
     if (!best) return;
-    var now = Date.now(), danger = best.area >= CFG.dangerArea;
+    var now = Date.now(), danger = best.area >= CFG.dangerArea, near = best.area >= 0.12;
     if (now - S.lastCam < (danger ? 1500 : 3000)) return;
     if (S.seen[best.key] && now - S.seen[best.key] < 6000) return;
     S.seen[best.key] = now; S.lastCam = now;
-    say((danger ? 'ระวัง ' : '') + best.th + best.pos + (danger ? ' ใกล้มาก' : ''), danger ? 2 : 1.5);
+    var msg = (danger ? 'ระวัง ' : '') + 'มี' + best.th + best.pos + (danger ? ' ใกล้มาก' : (near ? ' ใกล้' : ''));
+    // วัตถุอยู่กลางทาง และใกล้ → บอกทางหลบด้านที่ว่างกว่า
+    if (best.pos === 'ข้างหน้า' && near) msg += ' ให้หลบไปทาง' + (best.cx < 0.5 ? 'ขวา' : 'ซ้าย');
+    // ใกล้มากแทรกทันที ส่วนเตือนทั่วไปรอให้เสียงนำทางพูดจบก่อน ไม่ตัดกลางประโยค
+    say(msg, danger ? 2 : 0.5);
   }
 
   /* ---------------- ค้นหาสถานที่ ---------------- */

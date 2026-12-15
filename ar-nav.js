@@ -28,24 +28,32 @@
   }
 
   /* ---------- ข้อความภาษาไทย ---------- */
-  var MOD_TH = { 'left': 'ซ้าย', 'right': 'ขวา', 'slight left': 'เฉียงซ้าย', 'slight right': 'เฉียงขวา',
-    'sharp left': 'หักศอกซ้าย', 'sharp right': 'หักศอกขวา', 'straight': 'ตรงไป', 'uturn': 'กลับรถ' };
+  var MOD_TH = { 'left': 'ซ้าย', 'right': 'ขวา', 'slight left': 'เบี่ยงซ้าย', 'slight right': 'เบี่ยงขวา',
+    'sharp left': 'ซ้ายหักศอก', 'sharp right': 'ขวาหักศอก', 'straight': 'ตรงไป', 'uturn': 'กลับรถ' };
   var DIR8 = ['เหนือ', 'ตะวันออกเฉียงเหนือ', 'ตะวันออก', 'ตะวันออกเฉียงใต้', 'ใต้', 'ตะวันตกเฉียงใต้', 'ตะวันตก', 'ตะวันตกเฉียงเหนือ'];
 
   function stepText(step) {
-    var m = step.maneuver || {}, name = step.name ? ' เข้า' + step.name : '';
+    var m = step.maneuver || {}, n = step.name || '';
+    var name = n && n.length <= 24 ? ' เข้า' + n : '';
     var mod = MOD_TH[m.modifier] || '';
+    var turn = /เบี่ยง/.test(mod) ? mod : 'เลี้ยว' + mod;
+    var warn = '';
+    if (/ทางม้าลาย|ทางข้าม/.test(n)) warn = 'ระวังทางม้าลาย ';
+    else if (/สะพานลอย/.test(n)) warn = 'ระวังสะพานลอย ขึ้นบันได ';
+    else if (/ทางลอด|อุโมงค์/.test(n)) warn = 'ระวังทางลอด ';
+    else if (/บันได/.test(n)) warn = 'ระวังบันได ';
+    else if (/ทางรถไฟ|ทางข้ามรถไฟ/.test(n)) warn = 'ระวังทางรถไฟ ';
     switch (m.type) {
       case 'depart': return 'เริ่มเดินไปทางทิศ' + DIR8[Math.round((m.bearing_after || 0) / 45) % 8];
-      case 'arrive': return 'ถึงปลายทางแล้ว';
+      case 'arrive': return 'ถึงปลายทาง';
       case 'roundabout': case 'rotary': case 'roundabout turn':
-        return 'เข้าวงเวียน' + (m.exit ? ' แล้วออกทางออกที่ ' + m.exit : '');
-      case 'fork': return 'ถึงทางแยก ให้ชิด' + (mod || 'ตรงไป');
-      case 'end of road': return 'สุดทางแล้ว ให้เลี้ยว' + mod;
+        return 'ระวังรถ เข้าวงเวียน' + (m.exit ? ' ออกทางออกที่ ' + m.exit : '');
+      case 'fork': return warn + 'ถึงทางแยก ชิด' + (mod || 'ตรงไป');
+      case 'end of road': return warn + 'สุดทาง ' + turn;
       default:
-        if (m.modifier === 'straight' || !mod) return 'เดินตรงไป' + name;
         if (m.modifier === 'uturn') return 'กลับรถ';
-        return 'เลี้ยว' + mod + name;
+        if (m.modifier === 'straight' || !mod) return warn + 'ตรงไป' + name;
+        return warn + turn + name;
     }
   }
   function meters(n) {
@@ -260,7 +268,7 @@
       S.offCount++;
       if (S.offCount >= 2 && Date.now() - S.lastReroute > 15000 && !S.rerouting) {
         S.lastReroute = Date.now();
-        say('ออกนอกเส้นทาง กำลังหาเส้นทางใหม่', { force: true, vibrate: 200 });
+        say('คุณออกนอกเส้นทาง กำลังหาเส้นทางใหม่', { force: true, vibrate: 200 });
         loadRoute(true);
       }
     } else S.offCount = 0;
@@ -282,7 +290,7 @@
       say('อีก ' + meters(d) + ' ' + next.text, { vibrate: 120 });
     } else if (d > 60 && !st.far && next.len > 90) {
       st.far = true;
-      say('เดินตรงไปอีก ' + meters(d) + ' แล้ว' + next.text);
+      say('อีก ' + meters(d) + ' ' + next.text);
     }
   }
 
@@ -294,10 +302,10 @@
       showWarn('');
       if (!S.startedSpeech) {
         S.startedSpeech = true;
-        say('เริ่มนำทางไป ' + (S.dest.name || 'ปลายทาง') + ' ระยะ ' + meters(rt.total) +
-          ' โปรดระวังรอบตัว ระบบนี้ไม่ได้ตรวจจับสิ่งกีดขวาง ให้ใช้ไม้เท้าหรืออุปกรณ์ช่วยตามปกติ', { force: true });
+        say('เริ่มนำทางไป ' + (S.dest.name || 'ปลายทาง') + ' ระยะทาง ' + meters(rt.total) +
+          ' ระบบนี้ไม่ตรวจจับสิ่งกีดขวาง โปรดใช้ไม้เท้าขาว และระวังรอบตัว', { force: true });
       } else if (isReroute) {
-        say('ได้เส้นทางใหม่แล้ว ระยะ ' + meters(rt.total), { force: true });
+        say('ได้เส้นทางใหม่แล้ว ระยะทาง ' + meters(rt.total), { force: true });
       }
     }).catch(function () {
       if (!S) return;
@@ -356,7 +364,7 @@
     S.ui = buildUI();
     S.ui.stop.onclick = stop;
     S.ui.repeat.onclick = function () {
-      var t = S.ui.instr.textContent + ' ' + S.ui.sub.textContent;
+      var t = (S.ui.instr.textContent + ' ' + S.ui.sub.textContent).replace(/[·•|]/g, ' ').replace(/\s+/g, ' ');
       say(t, { force: true });
     };
     S.ui.mute.onclick = function () {

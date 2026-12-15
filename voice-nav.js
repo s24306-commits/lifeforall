@@ -1,5 +1,5 @@
 /*!
- * LIFE FOR ALL - Voice Navigation + Live Obstacle Camera  v1.1
+ * LIFE FOR ALL - Voice Navigation + Live Obstacle Camera  v1.0
  * วิธีติดตั้ง: ใส่บรรทัดนี้ก่อน </body> ของ index.html
  *   <script src="voice-nav.js" defer></script>
  *
@@ -21,8 +21,6 @@
 
   var CFG = Object.assign({
     showLauncher: true,
-    onlyOnNavPage: true,   // แสดงปุ่มลอยเฉพาะตอนอยู่หน้า Smart Navigation
-    navHeadingText: 'Smart Navigation',
     lang: 'th-TH',
     walk: { far: 50, near: 15, arrive: 20, offRoute: 40 },
     car: { far: 300, near: 60, arrive: 30, offRoute: 70 },
@@ -134,12 +132,24 @@
     var m = st.maneuver, t = m.type, mod = m.modifier;
     if (t === 'arrive') return 'ถึงที่หมาย';
     if (t === 'roundabout' || t === 'rotary' || t === 'roundabout turn')
-      return 'เข้าวงเวียน แล้วออกทางออกที่ ' + (m.exit || 1);
+      return 'ระวังรถ เข้าวงเวียน ออกทางออกที่ ' + (m.exit || 1);
     if (t === 'exit roundabout' || t === 'exit rotary') return 'ออกจากวงเวียน';
     var base;
     if (t === 'depart' || t === 'continue' || t === 'new name' || !mod) base = (mod && mod !== 'straight' && MOD[mod]) || ('ตรงไป');
     else base = MOD[mod] || 'ไปต่อ';
-    return base + (st.name ? ' เข้าสู่' + st.name : '');
+    var nm = st.name && st.name.length <= 24 ? ' เข้า' + st.name : '';
+    return hazard(st) + base + nm;
+  }
+
+  // เตือนล่วงหน้าเมื่อชื่อจุดในเส้นทางเป็นทางข้าม ทางต่างระดับ หรือจุดเสี่ยง
+  function hazard(st) {
+    var n = st && st.name ? st.name : '';
+    if (/ทางม้าลาย|ทางข้าม/.test(n)) return 'ระวังทางม้าลาย ';
+    if (/สะพานลอย/.test(n)) return 'ระวังสะพานลอย ขึ้นบันได ';
+    if (/ทางลอด|อุโมงค์/.test(n)) return 'ระวังทางลอด ';
+    if (/บันได/.test(n)) return 'ระวังบันได ';
+    if (/ทางรถไฟ|ทางข้ามรถไฟ/.test(n)) return 'ระวังทางรถไฟ ';
+    return '';
   }
 
   /* ---------------- ตำแหน่ง / เส้นทาง ---------------- */
@@ -171,19 +181,19 @@
     S.steps = route.legs[0].steps;
     S.idx = 1; S.annFarIdx = -1; S.offCount = 0;
     var first = S.steps[0], next = S.steps[1];
+    var lead = 'อีก ' + fmt(first.distance) + ' ' + (next ? maneuverText(next) : 'ถึงที่หมาย');
     if (isReroute) {
-      say('คำนวณเส้นทางใหม่แล้ว ' + verb() + 'ตรงไป ' + fmt(first.distance) + ' แล้ว' + (next ? maneuverText(next) : ''), 1);
+      say('ได้เส้นทางใหม่แล้ว ' + lead, 1);
     } else {
       var mins = Math.max(1, Math.round(route.duration / 60));
-      say('เริ่มนำทางไป ' + S.dest.name + ' ระยะทาง ' + fmt(route.distance) + ' ใช้เวลาประมาณ ' + mins + ' นาที', 1);
-      say(verb() + 'ตรงไป ' + fmt(first.distance) + ' แล้ว' + (next ? maneuverText(next) : ''), 1);
+      say('เริ่มนำทางไป ' + S.dest.name + ' ระยะทาง ' + fmt(route.distance) + ' ประมาณ ' + mins + ' นาที ' + lead, 1);
     }
   }
 
   function onPos(pos) {
     var c = pos.coords;
     if (c.accuracy > 100) {
-      if (Date.now() - S.lastAcc > 60000) { S.lastAcc = Date.now(); say('สัญญาณ GPS ไม่แม่นยำ', 0); }
+      if (Date.now() - S.lastAcc > 60000) { S.lastAcc = Date.now(); say('สัญญาณระบุตำแหน่งไม่แม่นยำ', 0); }
       return;
     }
     var p = [c.latitude, c.longitude];
@@ -208,7 +218,8 @@
         setTimeout(function () { stopNav(true); }, 5000);
         return;
       }
-      say(maneuverText(st) + 'ตอนนี้ แล้ว' + verb() + 'ต่ออีก ' + fmt(st.distance), 1);
+      var after = S.steps[S.idx + 1];
+      say(maneuverText(st) + 'ตอนนี้' + (after ? ' จากนั้นอีก ' + fmt(st.distance) + ' ' + maneuverText(after) : ''), 1);
       S.idx++;
     } else if (d <= t.far && S.annFarIdx !== S.idx) {
       S.annFarIdx = S.idx;
@@ -218,7 +229,7 @@
 
   function reroute() {
     S.lastReroute = Date.now(); S.offCount = 0;
-    say('ออกนอกเส้นทาง กำลังคำนวณใหม่', 1);
+    say('คุณออกนอกเส้นทาง กำลังคำนวณใหม่', 1);
     fetchRoute(S.pos, [S.dest.lat, S.dest.lng], S.mode)
       .then(function (r) { if (S.active) beginRoute(r, true); })
       .catch(function () { say('คำนวณเส้นทางใหม่ไม่สำเร็จ', 1); });
@@ -238,7 +249,7 @@
     rate = parseFloat(ui.rate.value) || 1;
     S.dest = dest; S.active = true;
     ui.stop.hidden = false;
-    say('ระบบนี้เป็นตัวช่วยเสริมเท่านั้น ไม่สามารถแทนไม้เท้าขาวได้ โปรดระวังรอบตัวเสมอ', 1);
+    say('ระบบนี้เป็นตัวช่วยเสริม ไม่แทนไม้เท้าขาว โปรดระวังรอบตัวเสมอ', 0);
     getPos().then(function (p) {
       S.pos = p;
       return fetchRoute(p, [dest.lat, dest.lng], S.mode);
@@ -367,10 +378,10 @@
       if (!res.length) { say('ไม่พบสถานที่ ลองใช้คำอื่น', 0); return; }
       var top = res[0];
       if (viaVoice) {
-        say('พบ ' + top.name + ' ห่างประมาณ ' + fmt(top.dist) + ' จะเริ่มนำทางใน 5 วินาที กดปุ่มหยุดหรือกด Escape เพื่อยกเลิก', 0);
+        say('พบ ' + top.name + ' ห่างประมาณ ' + fmt(top.dist) + ' จะเริ่มนำทางใน 7 วินาที กดปุ่มหยุดเพื่อยกเลิก', 0);
         S.autoT = setTimeout(function () { startNav(top); }, 7000);
       } else {
-        say('พบ ' + res.length + ' แห่ง แห่งแรกคือ ' + top.name + ' ห่างประมาณ ' + fmt(top.dist) + ' เลือกสถานที่ที่ต้องการเพื่อเริ่มนำทาง', 0);
+        say('พบ ' + res.length + ' แห่ง แห่งแรกคือ ' + top.name + ' ห่างประมาณ ' + fmt(top.dist) + ' เลือกสถานที่เพื่อเริ่มนำทาง', 0);
       }
     }).catch(function () {
       say('ค้นหาไม่ได้ ตรวจสอบอินเทอร์เน็ตและการอนุญาตตำแหน่ง', 0);
@@ -404,7 +415,7 @@
   function build() {
     var css = document.createElement('style');
     css.textContent =
-      '#lfavn-launch{position:fixed;right:24px;bottom:130px;z-index:9000;background:#5b21b6;color:#fff;border:3px solid #fff;border-radius:999px;width:56px;height:56px;padding:0;font:28px/1 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}' +
+      '#lfavn-launch{position:fixed;right:24px;bottom:130px;z-index:9000;background:#5b21b6;color:#fff;border:3px solid #fff;border-radius:999px;padding:14px 20px;font:700 18px/1 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}' +
       '#lfavn-panel{position:fixed;right:16px;bottom:16px;z-index:9500;width:min(94vw,390px);max-height:88vh;overflow:auto;background:#fff;color:#111;border:3px solid #5b21b6;border-radius:16px;padding:14px;font:16px/1.4 system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.4)}' +
       '#lfavn-panel[hidden],#lfavn-panel [hidden],#lfavn-launch[hidden]{display:none!important}' +
       '#lfavn-panel h2{margin:0 0 8px;font-size:20px;color:#5b21b6}' +
@@ -422,14 +433,14 @@
 
     var wrap = document.createElement('div');
     wrap.innerHTML =
-      '<button id="lfavn-launch" type="button" aria-label="เปิดระบบนำทางด้วยเสียง" title="นำทางด้วยเสียง">🧭</button>' +
+      '<button id="lfavn-launch" type="button" aria-label="เปิดระบบนำทางด้วยเสียง">🧭 นำทางด้วยเสียง</button>' +
       '<section id="lfavn-panel" role="dialog" aria-label="นำทางด้วยเสียง" hidden>' +
       '<div class="row" style="justify-content:space-between"><h2>นำทางด้วยเสียง</h2><button id="lfavn-close" class="sec" type="button" aria-label="ปิดหน้าต่าง">ปิด</button></div>' +
       '<div class="row"><input id="lfavn-q" type="text" placeholder="พิมพ์หรือพูดชื่อสถานที่" aria-label="ชื่อสถานที่ปลายทาง">' +
       '<button id="lfavn-mic" type="button" aria-label="พูดชื่อสถานที่">🎤</button>' +
       '<button id="lfavn-go" type="button">ค้นหา</button></div>' +
       '<ul id="lfavn-list" aria-label="ผลการค้นหา"></ul>' +
-      '<button id="lfavn-stop" type="button" hidden>⏹ หยุดนำทาง</button>' +
+      '<button id="lfavn-stop" type="button" aria-label="หยุดนำทาง" hidden>⏹ หยุดนำทาง</button>' +
       '<div id="lfavn-status" role="status" aria-live="polite">พร้อมใช้งาน</div>' +
       '<div id="lfavn-vw" hidden><video id="lfavn-video" playsinline muted aria-label="ภาพจากกล้อง"></video></div>' +
       '<div class="row"><label>วิธีเดินทาง <select id="lfavn-mode"><option value="walk">เดิน / วีลแชร์</option><option value="car">ขับรถ</option></select></label>' +
@@ -446,12 +457,10 @@
       list: g('list'), stop: g('stop'), status: g('status'), videoWrap: g('vw'), video: g('video'),
       mode: g('mode'), rate: g('rate'), autocam: g('autocam'), camBtn: g('cam')
     };
-    ui.launch.hidden = true;
-    setInterval(syncLauncher, 700);
-    syncLauncher();
+    if (!CFG.showLauncher) ui.launch.hidden = true;
 
     ui.launch.addEventListener('click', open);
-    ui.close.addEventListener('click', function () { ui.panel.hidden = true; syncLauncher(); });
+    ui.close.addEventListener('click', function () { ui.panel.hidden = true; if (CFG.showLauncher) ui.launch.hidden = false; });
     ui.go.addEventListener('click', function () { search(ui.q.value, false); });
     ui.q.addEventListener('keydown', function (e) { if (e.key === 'Enter') search(ui.q.value, false); });
     ui.mic.addEventListener('click', listen);
@@ -467,20 +476,7 @@
   }
 
   function open() {
-    ui.panel.hidden = false; syncLauncher(); ui.q.focus();
-  }
-
-  function navPageVisible() {
-    var hs = document.querySelectorAll('h1,h2,h3'), re = new RegExp(CFG.navHeadingText, 'i');
-    for (var i = 0; i < hs.length; i++) {
-      if (re.test(hs[i].textContent) && hs[i].offsetParent !== null) return true;
-    }
-    return false;
-  }
-  function syncLauncher() {
-    if (!ui.launch) return;
-    var show = CFG.showLauncher && (!CFG.onlyOnNavPage || navPageVisible());
-    ui.launch.hidden = !show || !ui.panel.hidden;
+    ui.panel.hidden = false; ui.launch.hidden = true; ui.q.focus();
   }
 
   function init() { build(); }
@@ -488,7 +484,6 @@
 
   /* ---------------- API สาธารณะ ---------------- */
   window.LFAVoiceNav = {
-    version: '1.1',
     open: open,
     start: function (dest) { if (!ui.panel) return; startNav({ name: dest.name || 'ปลายทาง', lat: +dest.lat, lng: +dest.lng }); },
     stop: function () { stopNav(false); },

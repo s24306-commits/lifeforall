@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "LIFE FOR ALL — แพลตฟอร์ม AI เพื่อคนพิการ",
+  "short_name": "LIFE FOR ALL",
+  "description": "แพลตฟอร์ม AI เพื่อช่วยให้คนพิการทุกประเภทใช้ชีวิตได้อย่างอิสระ",
+  "lang": "th",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#28292c",
+  "theme_color": "#5b21b6",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

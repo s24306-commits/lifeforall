@@ -839,27 +839,42 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
 <body>
   <!-- หน้าเปิดแอป: โลโก้ + ชื่อ -->
   <div id="lfaSplash" aria-hidden="true" onclick="this.remove()">
-    <img src="icon-512.png" alt="" width="160" height="160">
+    <div class="lfa-logo">
+      <i></i><i></i><i></i>
+      <div class="lfa-logo-img"><img src="icon-512.png" alt="" width="160" height="160"></div>
+    </div>
     <div class="lfa-splash-name">LIFE FOR ALL</div>
     <div class="lfa-splash-sub">แพลตฟอร์ม AI เพื่อคนพิการทุกประเภท</div>
     <div class="lfa-splash-track"><div class="lfa-splash-fill"></div></div>
     <div class="lfa-splash-load">กำลังโหลดเข้าแอป...</div>
   </div>
   <style>
-    #lfaSplash{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#28292c;color:#fff;animation:lfaSplashOut .8s cubic-bezier(.4,0,.2,1) 4.4s forwards}
-    #lfaSplash img{border-radius:36px}
-    #lfaSplash .lfa-splash-name{font:700 32px/1.3 Prompt,sans-serif;color:#fbcf2f}
-    #lfaSplash .lfa-splash-sub{font:500 16px/1.5 Sarabun,sans-serif}
-    #lfaSplash .lfa-splash-track{width:min(260px,70vw);height:10px;margin-top:20px;border-radius:99px;background:#4a4b50;overflow:hidden}
-    #lfaSplash .lfa-splash-fill{height:100%;background:#fbcf2f;transform-origin:left;will-change:transform;animation:lfaSplashLoad 4.1s cubic-bezier(.45,.05,.35,1) .3s both}
-    #lfaSplash .lfa-splash-load{font:500 14px/1.5 Sarabun,sans-serif;color:#d6d6da}
-    @keyframes lfaSplashLoad{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-    #lfaSplash>*{animation:lfaSplashIn .9s cubic-bezier(.22,1,.36,1) both}
-    #lfaSplash .lfa-splash-name{animation-delay:.15s}
-    #lfaSplash .lfa-splash-sub{animation-delay:.3s}
-    #lfaSplash .lfa-splash-track,#lfaSplash .lfa-splash-load{animation-delay:.45s}
-    @keyframes lfaSplashIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
-    @keyframes lfaSplashOut{to{opacity:0;visibility:hidden}}
+    #lfaSplash{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;overflow:hidden;text-align:center;background:radial-gradient(circle at 50% 38%,#3d3e45 0,#28292c 62%);color:#fff;animation:lfaOut .9s cubic-bezier(.7,0,.3,1) 4.4s forwards}
+    #lfaSplash>*{position:relative;z-index:1;animation:lfaIn 1.1s cubic-bezier(.16,1,.3,1) both}
+    #lfaSplash .lfa-logo{z-index:0;width:160px;height:160px;animation-name:lfaPop}
+    #lfaSplash .lfa-logo i{position:absolute;inset:0;border:2px solid #fbcf2f;border-radius:36px;opacity:0;animation:lfaRing 2.4s cubic-bezier(.2,.6,.3,1) .6s infinite}
+    #lfaSplash .lfa-logo i:nth-child(2){animation-delay:1.4s}
+    #lfaSplash .lfa-logo i:nth-child(3){animation-delay:2.2s}
+    #lfaSplash .lfa-logo-img{position:relative;border-radius:36px;overflow:hidden;box-shadow:0 0 48px rgba(251,207,47,.3);animation:lfaFloat 3s ease-in-out 1.1s infinite}
+    #lfaSplash img{display:block}
+    #lfaSplash .lfa-logo-img::after{content:"";position:absolute;top:-20%;bottom:-20%;width:45%;left:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-150%) skewX(-18deg);animation:lfaShine 1.3s ease-in-out 1.2s 2}
+    #lfaSplash .lfa-splash-name{font:700 32px/1.3 Prompt,sans-serif;color:#fbcf2f;animation-delay:.25s}
+    #lfaSplash .lfa-splash-sub{font:500 16px/1.5 Sarabun,sans-serif;animation-delay:.4s}
+    #lfaSplash .lfa-splash-track{width:min(260px,70vw);height:8px;margin-top:20px;border-radius:99px;background:#4a4b50;overflow:hidden;animation-delay:.55s}
+    #lfaSplash .lfa-splash-fill{height:100%;background:linear-gradient(90deg,#f59e0b,#fbcf2f,#fff3b0);transform-origin:left;will-change:transform;animation:lfaLoad 3.9s cubic-bezier(.45,.05,.35,1) .5s both}
+    #lfaSplash .lfa-splash-load{font:500 14px/1.5 Sarabun,sans-serif;color:#d6d6da;animation-delay:.55s}
+    @keyframes lfaIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+    @keyframes lfaPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+    @keyframes lfaRing{0%{opacity:.6;transform:scale(1)}100%{opacity:0;transform:scale(1.45)}}
+    @keyframes lfaFloat{50%{transform:translateY(-8px)}}
+    @keyframes lfaShine{to{transform:translateX(400%) skewX(-18deg)}}
+    @keyframes lfaLoad{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    @keyframes lfaOut{to{opacity:0;transform:scale(1.35);visibility:hidden}}
+    @media (prefers-reduced-motion:reduce){
+      #lfaSplash>*,#lfaSplash .lfa-logo-img{animation:none!important}
+      #lfaSplash .lfa-logo i,#lfaSplash .lfa-logo-img::after{display:none}
+      #lfaSplash .lfa-splash-fill{animation:none!important}
+    }
   </style>
   <script>setTimeout(function(){var e=document.getElementById('lfaSplash');if(e)e.remove();},5300);</script>
   <!-- ข้ามไปเนื้อหาหลัก (สำหรับผู้ใช้คีย์บอร์ด/โปรแกรมอ่านหน้าจอ) -->

@@ -1,6 +1,12 @@
 // แถบ "ติดตั้งแอป" สำหรับโทรศัพท์
 (function () {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  if ('serviceWorker' in navigator) {
+    var hadController = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (hadController && !reloaded) { reloaded = true; location.reload(); } // อัปเดตเป็นเวอร์ชันใหม่อัตโนมัติ
+    });
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
 
   var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   var ua = navigator.userAgent;

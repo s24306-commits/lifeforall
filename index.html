@@ -2784,7 +2784,20 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
     set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ไม่รองรับ */ } },
     del(k) { try { sessionStorage.removeItem(k); } catch (e) { /* ไม่รองรับ */ } },
     lget(k, def) { try { const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
-    lset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ไม่รองรับ */ } }
+    lset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ไม่รองรับ */ } },
+    // โทเค็นเข้าสู่ระบบ: เก็บถาวรในเครื่อง ไม่หายเมื่อปิดแอป/ปิดเบราว์เซอร์ ลบเฉพาะตอนกดออกจากระบบ
+    tget() {
+      try {
+        let v = localStorage.getItem('lfa_token');
+        if (v === null) { // ย้ายจากของเก่าที่เคยเก็บแบบชั่วคราว
+          const old = sessionStorage.getItem('lfa_token');
+          if (old !== null) { localStorage.setItem('lfa_token', old); v = old; }
+        }
+        return v === null ? null : JSON.parse(v);
+      } catch (e) { return null; }
+    },
+    tset(v) { try { localStorage.setItem('lfa_token', JSON.stringify(v)); } catch (e) { /* ไม่รองรับ */ } try { sessionStorage.setItem('lfa_token', JSON.stringify(v)); } catch (e) {} },
+    tdel() { try { localStorage.removeItem('lfa_token'); } catch (e) {} try { sessionStorage.removeItem('lfa_token'); } catch (e) {} }
   };
 
   const fmtDateTime = (iso) => {
@@ -2829,7 +2842,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   };
 
   const State = {
-    token: store.get('lfa_token', null),
+    token: store.tget(),
     clientId: store.lget('lfa_client', null) || (() => { const id = newId(); store.lset('lfa_client', id); return id; })(),
     user: null,
     settings: null,
@@ -3752,7 +3765,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
 
   function onLoggedIn(res, isNew) {
     State.token = res.token || State.token;
-    store.set('lfa_token', State.token);
+    store.tset(State.token);
     State.user = res.user;
     State.settings = res.settings || State.settings;
     if (res.services) State.services = res.services;
@@ -3785,7 +3798,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   function handleAuthExpired(msg) {
     stopPollers();
     State.token = null; State.user = null; State.settings = null;
-    store.del('lfa_token');
+    store.tdel();
     applyPrefs();
     showAuth('login');
     const el = $('#loginError'); el.textContent = msg || 'กรุณาเข้าสู่ระบบใหม่'; el.hidden = false;
@@ -7361,12 +7374,26 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
       return;
     }
     if (State.token) {
-      try {
-        const me = await api('auth.me', {}, { loading: 'กำลังเปิดแอป...' });
-        onLoggedIn({ token: State.token, user: me.user, settings: me.settings, services: me.services });
+      // ไม่ออกจากระบบเอง: ลบโทเค็นเฉพาะเมื่อเซิร์ฟเวอร์ปฏิเสธโทเค็นจริง ๆ (AUTH)
+      // ถ้าเน็ตหลุด/เซิร์ฟเวอร์ช้า จะลองใหม่และเก็บโทเค็นไว้ ไม่เด้งไปหน้าเข้าสู่ระบบ
+      for (let i = 0; i < 4; i++) {
+        try {
+          const me = await api('auth.me', {}, { loading: 'กำลังเปิดแอป...', silent: i > 0 });
+          onLoggedIn({ token: State.token, user: me.user, settings: me.settings, services: me.services });
+          return;
+        } catch (e) {
+          if (e.code === 'AUTH') { store.tdel(); State.token = null; break; }
+          await new Promise(r => setTimeout(r, 1500 * (i + 1)));
+        }
+      }
+      if (State.token) {
+        // ยังต่อเซิร์ฟเวอร์ไม่ได้: เก็บการเข้าสู่ระบบไว้ แล้วลองเข้าใหม่อัตโนมัติเมื่อมีเน็ต
+        showAuth('login');
+        const el = $('#loginError'); el.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ระบบยังจำการเข้าสู่ระบบของคุณไว้ กำลังลองใหม่เมื่อมีอินเทอร์เน็ต'; el.hidden = false;
+        const retry = () => { if (State.token) location.reload(); };
+        addEventListener('online', retry, { once: true });
+        setTimeout(retry, 30000);
         return;
-      } catch (e) {
-        store.del('lfa_token'); State.token = null;
       }
     }
     showAuth('login');

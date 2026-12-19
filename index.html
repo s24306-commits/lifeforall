@@ -974,6 +974,26 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
                   <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>เข้าสู่ระบบ
                 </button>
               </form>
+              <div class="text-center my-2">
+  <a href="#" id="forgotLink">ลืมรหัสผ่าน?</a>
+</div>
+
+<form id="forgotForm" hidden class="mb-3">
+  <label for="forgotEmail" class="form-label">อีเมลที่ใช้สมัคร</label>
+  <input id="forgotEmail" type="email" class="form-control mb-2" autocomplete="email" required>
+  <button type="submit" class="btn btn-lfa w-100">ส่งลิงก์รีเซ็ตรหัสผ่าน</button>
+  <p id="forgotMsg" role="status" class="mt-2"></p>
+</form>
+
+<form id="resetForm" hidden class="mb-3">
+  <label for="newPw" class="form-label">รหัสผ่านใหม่</label>
+  <input id="newPw" type="password" class="form-control mb-2" autocomplete="new-password" required>
+  <label for="newPw2" class="form-label">ยืนยันรหัสผ่านใหม่</label>
+  <input id="newPw2" type="password" class="form-control mb-2" autocomplete="new-password" required>
+  <p class="form-text">อย่างน้อย 8 ตัวอักษร มีทั้งตัวอักษรและตัวเลข</p>
+  <button type="submit" class="btn btn-lfa w-100">ตั้งรหัสผ่านใหม่</button>
+  <p id="resetMsg" role="status" class="mt-2"></p>
+</form>
               <p class="text-center mb-0">
                 ยังไม่มีบัญชี?
                 <button type="button" class="btn btn-link fw-bold p-0 align-baseline" data-auth-switch="register">สมัครสมาชิก</button>

@@ -1086,7 +1086,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
             <span class="sos-dot" aria-hidden="true">SOS</span>
             <span>เหตุฉุกเฉิน โทรได้ทันทีโดยไม่ต้องเข้าสู่ระบบ <a href="tel:1669">โทร 1669</a> · ตำรวจ <a href="tel:191">191</a></span>
           </div>
-          <section class="auth-modes mt-3" aria-labelledby="authModesTitle">
+          <section class="auth-modes mt-3" aria-labelledby="authModesTitle" hidden>
             <h2 class="h5 fw-bold mb-2" id="authModesTitle">ปรับหน้าจอให้เหมาะกับฉัน</h2>
             <div class="mode-chips mode-chips-sm" id="authModes" data-mode-chips="1" role="group" aria-labelledby="authModesTitle"></div>
           </section>
@@ -3673,6 +3673,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
     $('#authScreen').hidden = false;
     $('#loginSection').hidden = section === 'register';
     $('#registerSection').hidden = section !== 'register';
+    const am = document.querySelector('.auth-modes'); if (am) am.hidden = section !== 'register'; // ปรับหน้าจอ: แสดงเฉพาะหน้าสมัครสมาชิก
     const f = section === 'register' ? $('#regFullName') : $('#loginEmail');
     const sec = section === 'register' ? $('#registerSection') : $('#loginSection');
     // ย้ายโฟกัสเฉพาะเมื่อผู้ใช้ยังไม่ได้เริ่มกรอกในฟอร์มนี้ (กันข้อความไปลงผิดช่อง)

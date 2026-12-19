@@ -4986,7 +4986,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
         <a class="btn btn-lfa-outline" href="${esc(res.googleMapsUrl)}" target="_blank" rel="noopener"><i class="bi bi-compass me-1" aria-hidden="true"></i>นำทางด้วย Google Maps</a>
       </div>`;
     $('#navArStart').onclick = () => {
-      if (window.LFA_AR) window.LFA_AR.start(window.lfaNavDest);
+    if (window.LFA_AR) (window.lfaLookAround ? window.lfaLookAround(window.lfaNavDest) : window.LFA_AR.start(window.lfaNavDest));
       else showError(new Error('โมดูลนำทางด้วยกล้องยังโหลดไม่เสร็จ ลองใหม่อีกครั้ง'));
     };
     $('#navRouteSpeak').onclick = () => TTS.speak('ระยะทาง ' + res.distance + ' ใช้เวลา ' + res.duration + '. ' +

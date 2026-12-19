@@ -1195,6 +1195,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
     <li><button type="button" class="nav-btn" data-view="notifications"><i class="bi bi-bell" aria-hidden="true"></i>การแจ้งเตือน</button></li>
     <li><button type="button" class="nav-btn" data-view="settings"><i class="bi bi-gear" aria-hidden="true"></i>ตั้งค่าของฉัน</button></li>
     <li id="navAdminGroup" hidden><button type="button" class="nav-btn" data-view="admin"><i class="bi bi-shield-lock" aria-hidden="true"></i>ผู้ดูแลระบบ</button></li>
+    <li><button type="button" class="nav-btn" id="devInfoBtn" aria-haspopup="dialog"><i class="bi bi-code-slash" aria-hidden="true"></i>ผู้พัฒนาเว็บ</button></li>
     <li class="mt-2"><button type="button" class="nav-btn" id="logoutBtn"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>ออกจากระบบ</button></li>
   </ul>
   <p class="small text-muted-lfa px-3 mt-3 mb-0">คีย์ลัด: Alt+V สั่งด้วยเสียง · Alt+H หน้าแรก · Alt+S SOS · Alt+R อ่านหน้า · Esc หยุดเสียง</p>
@@ -7564,6 +7565,36 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
     else if (!ov && cur) end();
   }, 1000);
 })();
+</script>
+<!-- ผู้พัฒนาเว็บ -->
+<dialog id="devDialog" aria-labelledby="devDialogTitle">
+  <h2 id="devDialogTitle">ผู้พัฒนาเว็บ</h2>
+  <p>LIFE FOR ALL<br>โรงเรียนสตรีประเสริฐศิลป์</p>
+  <div class="dev-list">
+    <a href="https://www.facebook.com/share/1E5j2Qqxfj/" target="_blank" rel="noopener"><i class="bi bi-facebook" aria-hidden="true"></i><span>Facebook ผู้พัฒนา</span></a>
+    <a href="https://line.me/ti/p/3Hr8zFA_K9" target="_blank" rel="noopener"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i><span>LINE ผู้พัฒนา</span></a>
+    <a href="tel:0829686244"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span>โทร 082-968-6244</span></a>
+    <a href="tel:0912227068"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span>โทร 091-222-7068</span></a>
+    <a href="tel:0924388979"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span>โทร 092-438-8979</span></a>
+  </div>
+  <button type="button" id="devDialogClose">ปิด</button>
+</dialog>
+<style>
+  #devDialog{position:fixed;inset:0;margin:auto;height:fit-content;box-sizing:border-box;width:min(92vw,420px);max-height:90vh;overflow:auto;padding:1.25rem;border:2px solid #5b21b6;border-radius:16px;background:#fff;color:#1e1b3a}
+  #devDialog::backdrop{background:rgba(0,0,0,.55)}
+  #devDialog h2{font-size:1.25rem;font-weight:700;margin:0 0 .5rem}
+  #devDialog p{margin:0 0 .9rem}
+  #devDialog .dev-list{display:flex;flex-direction:column;gap:.6rem}
+  #devDialog .dev-list a{display:flex;align-items:center;gap:.7rem;min-height:52px;padding:.6rem .9rem;border:2px solid #5b21b6;border-radius:12px;color:inherit;font-weight:600;text-decoration:none;box-sizing:border-box}
+  #devDialog .dev-list a:hover,#devDialog .dev-list a:focus-visible{background:#ede9fe}
+  #devDialog .dev-list i{font-size:1.3rem;color:#5b21b6}
+  #devDialog #devDialogClose{margin-top:1rem;width:100%;min-height:48px;border:0;border-radius:12px;background:#5b21b6;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+</style>
+<script>
+(function(){var d=document.getElementById('devDialog'),o=document.getElementById('devInfoBtn'),c=document.getElementById('devDialogClose');if(!d||!o)return;
+o.addEventListener('click',function(){if(d.showModal)d.showModal();else d.setAttribute('open','');});
+c.addEventListener('click',function(){d.close?d.close():d.removeAttribute('open');o.focus();});
+d.addEventListener('click',function(e){if(e.target===d)d.close();});})();
 </script>
 <script src="pwa.js"></script>
 </body>

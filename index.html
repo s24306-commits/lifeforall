@@ -3682,6 +3682,55 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
         onLoggedIn(res);
       } catch (err) { setErr('#loginError', err.message); }
     });
+        // ===== ลืมรหัสผ่าน =====
+    $('#forgotLink').addEventListener('click', (e) => {
+      e.preventDefault();
+      const f = $('#forgotForm');
+      f.hidden = false;
+      $('#forgotEmail').value = $('#loginEmail').value;
+      $('#forgotEmail').focus();
+    });
+
+    $('#forgotForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = $('#forgotEmail').value.trim();
+      if (!email) return;
+      try {
+        await api('auth.requestReset', { email }, { loading: 'กำลังส่ง...' });
+      } catch (err) { /* ไม่บอกว่ามีอีเมลนี้ในระบบหรือไม่ */ }
+      const msg = 'ถ้าอีเมลนี้มีบัญชี เราได้ส่งลิงก์รีเซ็ตให้แล้ว (ใช้ได้ 30 นาที) กรุณาตรวจอีเมลและกล่องสแปม';
+      $('#forgotMsg').textContent = msg;
+      announce(msg);
+    });
+
+    // เปิดจากลิงก์ในอีเมล: ...?reset=TOKEN
+    const resetToken = new URLSearchParams(location.search).get('reset');
+    if (resetToken) {
+      $('#loginForm').hidden = true;
+      $('#forgotLink').parentElement.hidden = true;
+      $('#resetForm').hidden = false;
+      $('#newPw').focus();
+    }
+
+    $('#resetForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const min = (CFG.limits && CFG.limits.passwordMinLength) || 8;
+      const pw = $('#newPw').value;
+      const out = $('#resetMsg');
+      if (pw !== $('#newPw2').value) { out.textContent = 'รหัสผ่านสองช่องไม่ตรงกัน'; return; }
+      if (pw.length < min || !/\d/.test(pw) || !/[A-Za-zก-๙]/.test(pw)) {
+        out.textContent = 'รหัสผ่านต้องมีอย่างน้อย ' + min + ' ตัวอักษร และมีทั้งตัวอักษรและตัวเลข'; return;
+      }
+      try {
+        await api('auth.confirmReset', { token: resetToken, password: pw }, { loading: 'กำลังบันทึก...' });
+        out.textContent = 'ตั้งรหัสผ่านใหม่แล้ว กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่';
+        announce(out.textContent);
+        history.replaceState(null, '', location.pathname); // เอา token ออกจาก URL
+        $('#resetForm').hidden = true;
+        $('#loginForm').hidden = false;
+        $('#loginEmail').focus();
+      } catch (err) { out.textContent = err.message || 'ลิงก์ไม่ถูกต้องหรือหมดอายุ'; }
+    });
 
     $('#registerForm').addEventListener('submit', async (e) => {
       e.preventDefault();

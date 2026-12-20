@@ -846,18 +846,12 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   .home-hero .btn-a11y { flex: 1; padding: .15rem .4rem; font-size: .8rem; white-space: nowrap; }
 }
 
-/* ---------- โหมดตาบอด: AI EYE ให้บรรยายต่อเนื่องขึ้นก่อน ซ่อนส่วนวิเคราะห์ภาพ ---------- */
+/* ---------- โหมดตาบอด: AI EYE ให้บรรยายต่อเนื่องและคุยด้วยเสียงขึ้นก่อน เปิดฟีเจอร์ที่เหลือไว้ครบ ---------- */
 body.ui-mode-blind #view-vision .row > .col-lg-6:first-child > .card-lfa { display: flex; flex-direction: column; }
 body.ui-mode-blind #view-vision #liveBox { order: -3; margin-top: 0 !important; }
 body.ui-mode-blind #view-vision #talkBox { order: -2; }
-body.ui-mode-blind #view-vision .card-lfa > .card-lfa-title,
-body.ui-mode-blind #view-vision #visionModes,
-body.ui-mode-blind #view-vision .camera-actions,
-body.ui-mode-blind #view-vision label[for="visionQuestion"],
-body.ui-mode-blind #view-vision .input-group:has(#visionQuestion),
-body.ui-mode-blind #view-vision #visionAnalyze { display: none !important; }
-/* กล้องยังต้องทำงานให้โหมดบรรยายต่อเนื่อง จึงซ่อนแบบไม่ใช้ display:none */
-body.ui-mode-blind #view-vision #visionCameraBox { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0 !important; opacity: 0; pointer-events: none; }
+body.ui-mode-blind #view-vision #liveBox, body.ui-mode-blind #view-vision #talkBox { margin-bottom: 1.5rem; }
+body.ui-mode-blind #view-vision .card-lfa > h2.card-lfa-title:first-of-type, body.ui-mode-blind #view-vision #visionModes { display: none !important; }
 
 /* ---------- Print ---------- */
 @media print {
@@ -1117,10 +1111,6 @@ body.ui-mode-blind #view-vision #visionCameraBox { position: absolute; width: 1p
             <span class="sos-dot" aria-hidden="true">SOS</span>
             <span>เหตุฉุกเฉิน โทรได้ทันทีโดยไม่ต้องเข้าสู่ระบบ <a href="tel:1669">โทร 1669</a> · ตำรวจ <a href="tel:191">191</a></span>
           </div>
-          <section class="auth-modes mt-3" aria-labelledby="authModesTitle">
-            <h2 class="h5 fw-bold mb-2" id="authModesTitle">ปรับหน้าจอให้เหมาะกับฉัน</h2>
-            <div class="mode-chips mode-chips-sm" id="authModes" data-mode-chips="1" role="group" aria-labelledby="authModesTitle"></div>
-          </section>
           <section class="auth-contact card-lfa mt-3" aria-labelledby="authContactTitle">
             <h2 class="h5 fw-bold mb-2" id="authContactTitle">ติดต่อเรา</h2>
             <div class="auth-contact-list">
@@ -1137,6 +1127,31 @@ body.ui-mode-blind #view-vision #visionCameraBox { position: absolute; width: 1p
             .auth-contact-btn i{font-size:1.3rem}
           </style>
           <p class="text-center small text-muted-lfa mt-3 mb-0" id="appVersion"></p>
+          <div class="text-center small mt-2" id="makerPhones" aria-label="เบอร์โทรผู้จัดทำ">
+            <div class="fw-semibold mb-1">ติดต่อผู้จัดทำ</div>
+            <a href="tel:0829686244" class="d-block py-1">082-968-6244</a>
+            <a href="tel:0912227068" class="d-block py-1">091-222-7068</a>
+            <a href="tel:0924388979" class="d-block py-1">092-438-8979</a>
+          </div>
+          <script>
+          /* ย้ายเบอร์ผู้จัดทำไปไว้ใต้ชื่อโรงเรียนสตรีประเสริฐศิลป์ (ถ้ามีข้อความนี้ในหน้า) */
+          (function () {
+            var NAME = 'โรงเรียนสตรีประเสริฐศิลป์', done = false;
+            function place() {
+              var box = document.getElementById('makerPhones');
+              if (!box || done) return;
+              var els = document.querySelectorAll('body *');
+              for (var i = 0; i < els.length; i++) {
+                var el = els[i];
+                if (box.contains(el) || el.children.length || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
+                if ((el.textContent || '').trim() === NAME) { el.insertAdjacentElement('afterend', box); done = true; return; }
+              }
+            }
+            place();
+            window.addEventListener('load', place);
+            try { var mo = new MutationObserver(function () { place(); if (done) mo.disconnect(); }); mo.observe(document.body, { childList: true, subtree: true }); setTimeout(function () { mo.disconnect(); }, 15000); } catch (e) {}
+          })();
+          </script>
         </div>
       </div>
     </div>

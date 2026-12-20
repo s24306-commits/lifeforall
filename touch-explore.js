@@ -486,12 +486,10 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
   function scrubRefDoc(s) { // ตำแหน่งจริงบนหน้าของเคอร์เซอร์ (ต่อเนื่อง ไม่เป็นขั้น)
     const n = s.list.length;
     let i = s.idx;
-    while (i < n - 1 && s.v >= s.vpos[i + 1]) i++;
-    while (i > 0 && s.v < s.vpos[i]) i--;
+    while (i < n - 1 && s.ref >= s.docTop[i + 1]) i++;
+    while (i > 0 && s.ref < s.docTop[i]) i--;
     s.idx = i;
-    if (i >= n - 1) return s.docTop[n - 1];
-    const f = (s.v - s.vpos[i]) / (s.vpos[i + 1] - s.vpos[i]);
-    return s.docTop[i] + f * (s.docTop[i + 1] - s.docTop[i]);
+    return s.ref; // ตำแหน่งบนหน้า = ตำแหน่งเริ่ม + ระยะที่นิ้วลากจริง (1:1)
   }
   function scrubFrame(now) {
     scrubRaf = 0;
@@ -502,17 +500,10 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     if (s.idx !== s.shown) scrubChange(s);
     let settled = true;
     if (s.box) {
-      const goal = s.h * prefs.scrubAnchor;
-      s.anchorY += (goal - s.anchorY) * (1 - Math.exp(-dt / 900)); // จุดยึดไหลช้า ๆ ไปที่ตำแหน่งอ่านสบาย
-      if (Math.abs(goal - s.anchorY) > 1) settled = false;
+      // จุดยึดคงที่ (ไม่ไหล) + ตั้งตำแหน่งตรง ๆ → หน้าจอเลื่อนไปพร้อมนิ้วพอดี ไม่กระโดด ไม่หน่วง
       const max = Math.max(0, s.box.scrollHeight - s.h);
       const T = Math.max(0, Math.min(max, ref - s.anchorY));
-      const cu = getTop(s.box), d = T - cu;
-      if (Math.abs(d) > 0.4) {
-        const k = reduceMotion() ? 1 : 1 - Math.exp(-dt / Math.max(16, prefs.scrubSmoothMs));
-        setTop(s.box, cu + d * k);
-        settled = false;
-      }
+      if (Math.abs(T - getTop(s.box)) > 0.2) setTop(s.box, T);
     }
     refreshRing();
     if (s.active || !settled) scrubRaf = requestAnimationFrame(scrubFrame);
@@ -547,7 +538,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     items.forEach((o, i) => { const d = dist(o.r); if (d < bd) { bd = d; idx = i; } });
     const now = performance.now();
     const s = {
-      list: items.map((o) => o.c), docTop, vpos, box, h, idx, shown: idx, v: vpos[idx], y, vel: 0,
+      list: items.map((o) => o.c), docTop, vpos, box, h, idx, shown: idx, v: vpos[idx], ref: docTop[idx], y, vel: 0,
       lastT: now, lastF: now, anchorY: docTop[idx] - st, t: 0, edge: false, active: true
     };
     clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); dwellTimer = 0; armedEl = null;
@@ -568,15 +559,21 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     if (Math.abs(dy) < 1) return; // กันนิ้วสั่น
     const now = performance.now(), dt = Math.max(1, now - s.lastT);
     s.vel = s.vel * 0.7 + (Math.abs(dy) / dt) * 0.3; s.lastT = now; s.y = y;
-    const gain = prefs.scrubGain * (1 + Math.min(2.2, s.vel * 0.7)); // ลากเร็วเดินไวขึ้นเล็กน้อย หน้ายาวจะได้ไม่ต้องลากนาน
-    const lo = s.vpos[0], hi = s.vpos[s.vpos.length - 1];
-    let v = s.v + dy * gain;
+    const lo = s.docTop[0], hi = s.docTop[s.docTop.length - 1];
+    let v = s.ref + dy * prefs.scrubGain; // ตามระยะนิ้วจริง ไม่คูณความเร็ว
     if (v > hi || v < lo) {
       v = Math.max(lo, Math.min(hi, v));
       if (!s.edge) { s.edge = true; tone(220, 90); buzz(30); speakQueued(dy > 0 ? 'ท้ายหน้าแล้ว' : 'ต้นหน้าแล้ว'); }
     } else s.edge = false;
-    s.v = v;
+    s.ref = v;
     if (!scrubRaf) scrubRaf = requestAnimationFrame(scrubFrame);
+  }
+  function stopScrub() { // ปิดโหมด/ถูกขัดจังหวะ: เลิกควบคุมการเลื่อนทั้งหมด คืนให้เบราว์เซอร์
+    cancelAnimationFrame(scrubRaf); scrubRaf = 0;
+    if (scrubS && scrubS.t) clearTimeout(scrubS.t);
+    if (scrubS) scrubS.active = false;
+    scrubS = null;
+    if (ring) ring.classList.remove('scrub');
   }
   function endScrub(gg) { // ยกนิ้ว: พูดบล็อกที่ค้างอยู่ทันที แล้วปล่อยให้หน้าจอไหลไปหยุดนุ่ม ๆ
     const s = gg.scrub;
@@ -658,6 +655,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
   }
   function onTouchCancel() { // ระบบขัดจังหวะ (แจ้งเตือน/ท่าทางของระบบ) → ล้างสถานะ ไม่กดอะไร
     if (g && g.scrub) { clearTimeout(g.scrub.t); g.scrub.active = false; }
+    stopScrub();
     g = null; cur = null; armedEl = null; lastTap = 0; edgeOut = false;
     clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); dwellTimer = 0;
     cancelAnimationFrame(rafId); rafId = 0;
@@ -780,6 +778,12 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     active = v;
     document.documentElement.classList.toggle('lfa-te-on', v);
     bind(v);
+    if (!v) {
+      stopScrub();
+      const de = document.documentElement; // เคลียร์ค่าที่อาจค้างจากการเลื่อน ให้กลับเป็นปกติ
+      de.style.removeProperty('scroll-behavior'); de.style.removeProperty('overflow'); de.style.removeProperty('touch-action');
+      document.body.style.removeProperty('overflow'); document.body.style.removeProperty('touch-action');
+    }
     if (!v) { onTouchCancel(); lastSpokenElement = null; clearTimeout(ringTimer); hideRing(); }
     syncUi();
     if (opt.announce === false) return;

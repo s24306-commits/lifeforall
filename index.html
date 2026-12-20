@@ -3840,8 +3840,6 @@ body.ui-mode-blind #view-vision #visionCameraBox { position: absolute; width: 1p
     $('#sideUserName').textContent = State.user.fullName;
     $('#sideUserTypes').textContent = typeLabels(State.user.disabilityTypes).join(', ');
     $('#sideAvatar').textContent = (State.user.fullName || 'ผ').trim().charAt(0);
-    // ผู้ใช้ที่ลงทะเบียนว่าเป็นคนตาบอดและยังไม่เคยเลือกโหมด → เข้าโหมดตาบอดให้เลย (ลากนิ้วอ่านออกเสียงจะเปิดเองตามโหมด)
-    if (!localStorage.getItem('lfa_ui') && UIX.suggested() === 'blind') UIX.setMode('blind', true);
     UIX.apply();
     $('#navAdminGroup').hidden = !isLegacyAdmin();
   }
@@ -7521,7 +7519,7 @@ body.ui-mode-blind #view-vision #visionCameraBox { position: absolute; width: 1p
   <script src="./super-admin-runtime.js"></script>
   <script src="./ar-nav.js"></script>
   <script src="buttonvoice.js?v=3"></script>
-  <script src="touch-explore.js?v=4"></script>
+<script src="touch-explore.js?v=1"></script>
 <script>
 /* ===== เตือนสิ่งกีดขวาง/บันได/ประตู ด้วย AI ระหว่างนำทางด้วยกล้อง ===== */
 (function () {

@@ -211,7 +211,7 @@
 
   /* ---------- พูดชื่อปุ่ม ---------- */
   let seq = 0, last = { k: '', t: 0 };
-  async function announce(el, label, pressed) {
+  async function announce(el, label, pressed, extra) {
     const my = ++seq;
     const lang = targetLang();
     const r = await translate(label.length > 80 ? label.slice(0, 80) : label, lang);
@@ -222,13 +222,14 @@
     if (st >= 0 && words) out += ', ' + words[st];
     const prefix = pressed && PREFIX[r.lang.slice(0, 2).toLowerCase()];
     if (prefix && !/^(กด|press)/i.test(out)) out = prefix + out;
+    if (extra && r.lang.slice(0, 2).toLowerCase() === 'th') out += ', ' + extra; // รายละเอียดเสริมภาษาไทย (บทบาท/ค่าปัจจุบัน)
     say(out, r.lang);
   }
 
-  document.addEventListener('click', (e) => {
-    const el = e.target.closest && e.target.closest(SEL);
+  /** ทำงานเหมือนตอนผู้ใช้กดปุ่ม: เสียงคลิก + พูดชื่อปุ่ม (ใช้ร่วมกับ touch-explore.js) */
+  function press(el, opts) {
+    opts = opts || {};
     if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
-    if (e.isTrusted === false) return;                 // ข้ามการ .click() ที่โค้ดสั่งเอง (เช่น โทรอัตโนมัติ)
     if (el.dataset && el.dataset.voiceSkip) return;
     tick();
     if (!prefs.speak || (!synth && !window.LFA_TTS) || micBusy()) return;
@@ -239,8 +240,29 @@
     last = { k: label, t: now };
     beginHold(); // ตัวดักนี้ทำงานก่อนโค้ดของปุ่ม เสียงอื่นที่ปุ่มสั่งพูดจะรอคิว
     const pressed = !/^(checkbox|radio)$/.test(el.type || '');
-    setTimeout(() => announce(el, label, pressed), 30); // รอให้ปุ่มสลับสถานะ (เปิด/ปิด) ก่อนอ่าน
+    setTimeout(() => announce(el, label, pressed), opts.delay == null ? 30 : opts.delay); // รอให้ปุ่มสลับสถานะ (เปิด/ปิด) ก่อนอ่าน
+  }
+
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest && e.target.closest(SEL);
+    if (!el) return;
+    if (e.isTrusted === false) return;                 // ข้ามการ .click() ที่โค้ดสั่งเอง (เช่น โทรอัตโนมัติ)
+    press(el);
   }, true);
+
+  /* ---------- ให้โมดูลอื่น (touch-explore.js) ใช้ระบบพูดเดียวกัน ---------- */
+  /** อ่านข้อความโดยไม่ถือว่าเป็นการกด: แปลภาษา/เลือกเสียง/ตัดเสียงเก่า ตามตั้งค่าเดิม (ไม่สนสวิตช์ "พูดชื่อปุ่ม") */
+  window.LFA_ButtonVoice.speakLabel = (el, text, extra) => {
+    const label = clean(text);
+    if (label) announce(el || null, label, false, extra);
+  };
+  window.LFA_ButtonVoice.press = press;
+  window.LFA_ButtonVoice.micBusy = micBusy;
+  window.LFA_ButtonVoice.cancel = () => {
+    seq++; // ยกเลิกคำแปลที่ค้างอยู่
+    current = null;
+    if (window.LFA_TTS && window.LFA_TTS.stop) window.LFA_TTS.stop(); else if (synth) synth.cancel();
+  };
 
   /* ---------- การ์ดตั้งค่า ---------- */
   function buildLangOptions() {

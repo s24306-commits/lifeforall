@@ -1,11 +1,12 @@
 /* ==========================================================================
-   LIFE FOR ALL — touch-explore.js  (v4)
+   LIFE FOR ALL — touch-explore.js  (v5)
    โหมด "ลากนิ้วเพื่ออ่าน" (Touch-to-Read / Explore by Touch)
 
    วิธีใช้เมื่อเปิดโหมด
    • แตะหรือลากนิ้วเดียว → อ่านชื่อปุ่ม/หัวข้อ/ช่องกรอกใต้นิ้ว + กรอบไฮไลต์ + สั่นเบา ๆ (ยังไม่กด)
-   • ลากนิ้วเดียวขึ้น-ลง → "เลื่อนตัวอ่านไปทีละบล็อกข้อความ" ลากลง = บล็อกถัดไป, ลากขึ้น = ย้อนกลับ
-     หน้าจอเลื่อนตามให้แบบนุ่ม ๆ ทางเดียวกันเสมอ (ไม่ให้เบราว์เซอร์เลื่อนสวนกับนิ้วอีก) ปิดได้ใน ตั้งค่า (smoothScrub)
+   • ลากนิ้วเดียวขึ้น-ลง → ตัวอ่านเคลื่อนต่อเนื่องตามระยะที่นิ้วลาก ผ่านบล็อกข้อความทีละบล็อก
+     ลากลง = ไปข้างหน้า, ลากขึ้น = ย้อนกลับ หน้าจอเลื่อนตามไปพร้อมกันแบบนุ่ม ๆ สัดส่วนตามนิ้ว (ไม่กระโดด/ไม่สวนทาง)
+     ปิดได้ใน ตั้งค่า (smoothScrub)
    • ลากสองนิ้ว → เลื่อนหน้าจอ (หยุดอ่านเสียงชั่วคราวจนกว่าจะยกนิ้ว)
    • แตะสองครั้งที่ใดก็ได้ → กดปุ่มที่เพิ่งอ่านล่าสุด (หรือเลือก "แช่นิ้ว"/"ยกนิ้วเพื่อกด" ในตั้งค่า)
 
@@ -43,9 +44,12 @@
     anywhere: true,       // แตะสองครั้งที่ใดก็ได้ (false = ต้องแตะที่ปุ่มเดิมหรือที่ว่างเท่านั้น)
     respectMic: true,     // ไม่พูดตอนไมค์เปิดอยู่ (กันเสียงย้อนเข้าไมค์/เรียก SOS ผิด)
     smoothScrub: true,    // ลากนิ้วเดียวขึ้น-ลง = เลื่อนตัวอ่านทีละบล็อก + หน้าจอเลื่อนตามนุ่ม ๆ (false = ให้เบราว์เซอร์เลื่อนเอง)
-    scrubStepPx: 56,      // ลากนิ้วกี่พิกเซลถึงจะเปลี่ยนไปบล็อกถัดไป/ก่อนหน้า
-    scrubAnchor: 0.3,     // บล็อกที่อ่านอยู่จะถูกเลื่อนมาอยู่ที่ตำแหน่งนี้ของจอ (0 = บนสุด, 1 = ล่างสุด)
-    scrubReadMs: 110      // ลากเร็ว ๆ ให้รอให้ตัวอ่านหยุดก่อนค่อยพูด (กันเสียงรัว) กรอบไฮไลต์ยังเลื่อนทันที
+    scrubGain: 1,         // หน้าจอเลื่อนกี่เท่าของระยะที่นิ้วลาก (1 = เท่ากัน, มากกว่า 1 = เลื่อนไวขึ้น)
+    scrubMinGapPx: 20,    // ระยะนิ้วขั้นต่ำที่ใช้ผ่านหนึ่งบล็อก (กันข้ามบล็อกตอนลากเร็ว)
+    scrubMaxSpanPx: 160,  // ระยะนิ้วสูงสุดที่ใช้กับบล็อกยาว ๆ (กันต้องลากนานเกินไป)
+    scrubSmoothMs: 110,   // ความหน่วงนุ่มของการเลื่อนหน้า (มาก = นุ่มแต่ตามช้า, น้อย = ตามไว)
+    scrubAnchor: 0.35,    // ค่อย ๆ ปรับให้บล็อกที่อ่านอยู่มาอยู่ตำแหน่งนี้ของจอ (0 = บนสุด, 1 = ล่างสุด)
+    scrubReadMs: 150      // ลากเร็ว ๆ ให้รอให้ตัวอ่านหยุดก่อนค่อยพูด (กันเสียงรัว) กรอบไฮไลต์ยังเลื่อนทันที
   };
   let prefs = Object.assign({}, DEFAULTS);
   try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ใช้ค่าเริ่มต้น */ }
@@ -87,6 +91,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
   background:rgba(255,212,0,.14);box-shadow:0 0 0 6px rgba(255,212,0,.35),0 0 18px rgba(0,0,0,.45);
   transition:opacity .12s,left .08s,top .08s,width .08s,height .08s}
 #lfaTeRing.on{opacity:1}
+#lfaTeRing.scrub{transition:opacity .12s}
 #lfaTeRing.press{background:rgba(4,120,87,.38);border-color:#7CFC00}
 @media (prefers-reduced-motion:reduce){#lfaTeRing{transition:none}}
 @media (forced-colors:active){#lfaTeRing{border-color:Highlight;outline-color:CanvasText;background:transparent}}
@@ -361,9 +366,9 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     else if (prefs.activation === 'lift') { armedEl = el; buzz([30, 40, 30]); tone(880, 90); } // รู้สึกสั่น/ได้ยินเสียง = พร้อมกด ยกนิ้วเพื่อกด
   }
 
-  /* ---------------------------------------------------------------- ลากนิ้วขึ้น-ลง = เลื่อนตัวอ่านทีละบล็อก
+  /* ---------------------------------------------------------------- ลากนิ้วขึ้น-ลง = เลื่อนตัวอ่านต่อเนื่องตามนิ้ว
      ทำไม: ถ้าให้เบราว์เซอร์เลื่อนหน้าเอง เนื้อหาจะไหลสวนกับนิ้วและตัวอ่านเด้งมั่ว
-     ที่ทำ: ลากลง = บล็อกถัดไป ลากขึ้น = ย้อนกลับ (ทางเดียวเสมอ) แล้วเลื่อนหน้าตามแบบหน่วงนุ่ม ๆ ให้บล็อกนั้นอยู่ตำแหน่งคงที่ */
+     ที่ทำ: ลากลง = ไปข้างหน้า ลากขึ้น = ย้อนกลับ (ทางเดียวเสมอ) หน้าจอเลื่อนตามไปพร้อมกันแบบนุ่ม ๆ */
   const SKIP_TAG = /^(script|style|noscript|template|svg|canvas|video|audio|iframe|option|optgroup|datalist)$/i;
   const HEAD_RE = /^H[1-6]$/;
   const INLINEISH = /^(inline|inline-block|contents|ruby|ruby-text)$/;
@@ -436,50 +441,28 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     return out.filter((c) => { const r = rectOf(c); return r.width > 0 || r.height > 0; });
   }
 
-  /* เลื่อนหน้าแบบหน่วงนุ่ม ๆ (ease-out) ไปยังตำแหน่งเป้าหมาย; ถ้าเป้าหมายใหม่มา ก็แค่เปลี่ยนปลายทาง ไม่กระตุก */
-  let anim = 0, animBox = null, animTarget = 0;
+  /* ---------- เลื่อนตัวอ่านต่อเนื่องตามนิ้ว ----------
+     หลักคิด: นิ้วที่ลากให้ระยะ "v" (เคอร์เซอร์การอ่าน) → v ไล่ผ่านบล็อกทีละบล็อกตามลำดับ
+     ตำแหน่งจริงบนหน้า (ref) = ค่าระหว่างบล็อกปัจจุบันกับบล็อกถัดไปตามสัดส่วนของ v → หน้าจอเลื่อนต่อเนื่องไปกับนิ้ว
+     เริ่มต้นไม่กระโดด (จุดยึดเริ่มที่ตำแหน่งปัจจุบันของบล็อก แล้วค่อย ๆ ไหลไปที่ scrubAnchor) */
+  let scrubS = null, scrubRaf = 0;
   const docBox = () => document.scrollingElement || document.documentElement;
   const getTop = (box) => (box === docBox() ? window.scrollY : box.scrollTop);
   const setTop = (box, v) => { try { box.scrollTo({ top: v, left: box === docBox() ? window.scrollX : box.scrollLeft, behavior: 'instant' }); } catch (e) { box.scrollTop = v; } };
   const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   function refreshRing() { if (lastSpokenElement && lastSpokenElement.isConnected && !isHidden(lastSpokenElement)) placeRing(lastSpokenElement); }
-  function animStep() {
-    anim = 0;
-    if (!animBox) return;
-    const cu = getTop(animBox), d = animTarget - cu;
-    if (Math.abs(d) < 0.6) { setTop(animBox, animTarget); refreshRing(); return; }
-    setTop(animBox, cu + d * 0.2);
-    refreshRing();
-    anim = requestAnimationFrame(animStep);
-  }
-  function scrollSmooth(box, target) {
-    animBox = box; animTarget = target;
-    if (reduceMotion()) { setTop(box, target); refreshRing(); return; }
-    if (!anim) anim = requestAnimationFrame(animStep);
-  }
-  function inFixedLayer(el) {
-    for (let n = el; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).position === 'fixed') return true;
-    return false;
-  }
-  function scrollBoxOf(el) {
-    for (let n = el.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
-      const cs = getComputedStyle(n);
-      if (/(auto|scroll|overlay)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 2) return n;
-    }
-    return docBox();
-  }
-  function scrollToBlock(c) {
-    if (inFixedLayer(c.el)) return; // อยู่ในแถบที่ติดจอ (เมนูล่าง/หัวเว็บ) ไม่ต้องเลื่อน
-    const box = scrollBoxOf(c.el), isDoc = box === docBox();
-    const r = rectOf(c);
-    const top = isDoc ? 0 : box.getBoundingClientRect().top;
-    const h = isDoc ? innerHeight : box.clientHeight;
-    const anchor = r.height > h * 0.5 ? 0.12 : prefs.scrubAnchor; // บล็อกยาวมาก: เอาหัวบล็อกขึ้นมาใกล้ขอบบน
-    const max = Math.max(0, box.scrollHeight - h);
-    const target = Math.max(0, Math.min(max, getTop(box) + (r.top - (top + h * anchor))));
-    if (Math.abs(target - getTop(box)) > 1) scrollSmooth(box, target);
-  }
 
+  /** กล่องที่เลื่อนได้ของ Element นี้ + อยู่ในชั้นที่ติดจอ (fixed) เหนือกล่องนั้นไหม (แถบเมนู/หัวเว็บ เลื่อนตามไม่ได้) */
+  function layerOf(n, memo) {
+    if (!n || n === document.body || n === document.documentElement) return { box: docBox(), fixed: false };
+    let m = memo.get(n);
+    if (m) return m;
+    const cs = getComputedStyle(n);
+    if (/(auto|scroll|overlay)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 2) m = { box: n, fixed: false };
+    else { const up = layerOf(n.parentElement, memo); m = { box: up.box, fixed: up.fixed || cs.position === 'fixed' }; }
+    memo.set(n, m);
+    return m;
+  }
   function speakBlock(c) {
     stopSpeech();
     if (c.range) {
@@ -488,53 +471,119 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
       if (tx.length > 80) speakRaw(tx); else speakLabel(c.el, tx, '');
     } else speakLabel(c.el, labelOf(c.el), extraOf(c.el));
   }
-  function scrubTo(i) {
-    const s = g.scrub, c = s.list[i];
-    s.idx = i;
+  function scrubShow(c) { // ย้ายกรอบไฮไลต์ไปที่บล็อกนี้ (ไม่พูด)
     lastSpokenElement = c.el; lastSpokenRange = c.range || null;
     showRing(c.el);
-    buzz(12);
-    scrollToBlock(c);
+  }
+  function scrubChange(s) { // เคอร์เซอร์ผ่านเข้าบล็อกใหม่: ไฮไลต์ทันที ส่วนเสียงรอให้นิ้วช้าลงก่อน
+    const c = s.list[s.idx];
+    s.shown = s.idx;
+    scrubShow(c);
+    buzz(10);
     clearTimeout(s.t);
-    s.t = setTimeout(() => { s.t = 0; speakBlock(c); }, prefs.scrubReadMs);
+    s.t = setTimeout(() => { s.t = 0; speakBlock(c); }, s.vel > 1.4 ? prefs.scrubReadMs * 2 : prefs.scrubReadMs);
+  }
+  function scrubRefDoc(s) { // ตำแหน่งจริงบนหน้าของเคอร์เซอร์ (ต่อเนื่อง ไม่เป็นขั้น)
+    const n = s.list.length;
+    let i = s.idx;
+    while (i < n - 1 && s.v >= s.vpos[i + 1]) i++;
+    while (i > 0 && s.v < s.vpos[i]) i--;
+    s.idx = i;
+    if (i >= n - 1) return s.docTop[n - 1];
+    const f = (s.v - s.vpos[i]) / (s.vpos[i + 1] - s.vpos[i]);
+    return s.docTop[i] + f * (s.docTop[i + 1] - s.docTop[i]);
+  }
+  function scrubFrame(now) {
+    scrubRaf = 0;
+    const s = scrubS;
+    if (!s) return;
+    const dt = Math.min(64, Math.max(1, now - s.lastF)); s.lastF = now;
+    const ref = scrubRefDoc(s);
+    if (s.idx !== s.shown) scrubChange(s);
+    let settled = true;
+    if (s.box) {
+      const goal = s.h * prefs.scrubAnchor;
+      s.anchorY += (goal - s.anchorY) * (1 - Math.exp(-dt / 900)); // จุดยึดไหลช้า ๆ ไปที่ตำแหน่งอ่านสบาย
+      if (Math.abs(goal - s.anchorY) > 1) settled = false;
+      const max = Math.max(0, s.box.scrollHeight - s.h);
+      const T = Math.max(0, Math.min(max, ref - s.anchorY));
+      const cu = getTop(s.box), d = T - cu;
+      if (Math.abs(d) > 0.4) {
+        const k = reduceMotion() ? 1 : 1 - Math.exp(-dt / Math.max(16, prefs.scrubSmoothMs));
+        setTop(s.box, cu + d * k);
+        settled = false;
+      }
+    }
+    refreshRing();
+    if (s.active || !settled) scrubRaf = requestAnimationFrame(scrubFrame);
+    else if (ring) ring.classList.remove('scrub');
   }
   function startScrub(y) {
-    const list = buildBlocks();
-    if (!list.length) return false;
-    clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); dwellTimer = 0; armedEl = null;
-    cancelAnimationFrame(rafId); rafId = 0;
-    cur = null;
-    // เริ่มจากบล็อกที่นิ้วแตะไว้ตอนแรก (หรือบล็อกที่ใกล้ที่สุดบนจอ)
-    let idx = 0, best = Infinity;
-    list.forEach((c, i) => {
-      const r = rectOf(c);
+    const all = buildBlocks();
+    if (!all.length) return false;
+    const memo = new Map();
+    const info = all.map((c) => {
+      const L = layerOf(c.el.parentElement, memo);
+      return { c, box: L.box, fixed: L.fixed || getComputedStyle(c.el).position === 'fixed', r: rectOf(c) };
+    });
+    const dist = (r) => {
       const gy = g.y0 < r.top ? r.top - g.y0 : g.y0 > r.bottom ? g.y0 - r.bottom : 0;
       const gx = g.x0 < r.left ? r.left - g.x0 : g.x0 > r.right ? g.x0 - r.right : 0;
-      const d = gy * 2 + gx;
-      if (d < best) { best = d; idx = i; }
-    });
-    g.scrub = { list, idx, acc: y - g.y0, y, t: 0, edge: false };
+      return gy * 2 + gx;
+    };
+    let box = null, items = info, bd = Infinity;
+    info.forEach((o) => { if (!o.fixed) { const d = dist(o.r); if (d < bd) { bd = d; box = o.box; } } });
+    if (box) items = info.filter((o) => !o.fixed && o.box === box); // เลื่อนเฉพาะเนื้อหาในกล่องเดียวกับที่นิ้วแตะ (ไม่รวมแถบที่ติดจอ)
+    if (!items.length) return false;                                  // ทุกอย่างติดจอ (เช่น popup สั้น ๆ) → ไล่อ่านตามลำดับโดยไม่เลื่อนหน้า
+    const isDoc = box === docBox();
+    const boxTop = box ? (isDoc ? 0 : box.getBoundingClientRect().top) : 0;
+    const st = box ? getTop(box) : 0;
+    const h = box ? (isDoc ? innerHeight : box.clientHeight) : innerHeight;
+    const docTop = items.map((o) => o.r.top - boxTop + st);
+    const gap = Math.max(8, prefs.scrubMinGapPx), span = Math.max(gap, prefs.scrubMaxSpanPx);
+    const vpos = [0];
+    for (let i = 1; i < items.length; i++) vpos[i] = vpos[i - 1] + Math.min(span, Math.max(gap, docTop[i] - docTop[i - 1]));
+    let idx = 0; bd = Infinity;
+    items.forEach((o, i) => { const d = dist(o.r); if (d < bd) { bd = d; idx = i; } });
+    const now = performance.now();
+    const s = {
+      list: items.map((o) => o.c), docTop, vpos, box, h, idx, shown: idx, v: vpos[idx], y, vel: 0,
+      lastT: now, lastF: now, anchorY: docTop[idx] - st, t: 0, edge: false, active: true
+    };
+    clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); dwellTimer = 0; armedEl = null;
+    cancelAnimationFrame(rafId); rafId = 0;
+    cancelAnimationFrame(scrubRaf);
+    if (scrubS && scrubS.t) clearTimeout(scrubS.t);
+    cur = null;
+    scrubS = s; g.scrub = s;
+    ensureRing().classList.add('scrub');
+    scrubShow(s.list[idx]); // เริ่มโดยไม่พูดซ้ำ (บล็อกที่แตะไว้ถูกอ่านไปแล้ว)
+    scrubRaf = requestAnimationFrame(scrubFrame);
     return true;
   }
   function scrubMove(y) {
-    const s = g.scrub, step = Math.max(20, prefs.scrubStepPx);
-    s.acc += y - s.y; s.y = y;
-    let ni = s.idx;
-    while (s.acc >= step) { s.acc -= step; ni++; }
-    while (s.acc <= -step) { s.acc += step; ni--; }
-    if (ni === s.idx) return;
-    const last = s.list.length - 1, cl = Math.max(0, Math.min(last, ni));
-    if (cl !== ni) { // ชนต้น/ท้ายหน้า
-      s.acc = 0;
-      if (!s.edge) { s.edge = true; tone(220, 90); buzz(30); speakQueued(ni > s.idx ? 'ท้ายหน้าแล้ว' : 'ต้นหน้าแล้ว'); }
-    }
-    if (cl === s.idx) return;
-    s.edge = false;
-    scrubTo(cl);
+    const s = scrubS;
+    if (!s || !s.active) return;
+    const dy = y - s.y;
+    if (Math.abs(dy) < 1) return; // กันนิ้วสั่น
+    const now = performance.now(), dt = Math.max(1, now - s.lastT);
+    s.vel = s.vel * 0.7 + (Math.abs(dy) / dt) * 0.3; s.lastT = now; s.y = y;
+    const gain = prefs.scrubGain * (1 + Math.min(2.2, s.vel * 0.7)); // ลากเร็วเดินไวขึ้นเล็กน้อย หน้ายาวจะได้ไม่ต้องลากนาน
+    const lo = s.vpos[0], hi = s.vpos[s.vpos.length - 1];
+    let v = s.v + dy * gain;
+    if (v > hi || v < lo) {
+      v = Math.max(lo, Math.min(hi, v));
+      if (!s.edge) { s.edge = true; tone(220, 90); buzz(30); speakQueued(dy > 0 ? 'ท้ายหน้าแล้ว' : 'ต้นหน้าแล้ว'); }
+    } else s.edge = false;
+    s.v = v;
+    if (!scrubRaf) scrubRaf = requestAnimationFrame(scrubFrame);
   }
-  function endScrub(gg) { // ยกนิ้ว: ถ้ายังไม่ได้พูดบล็อกสุดท้าย พูดเลย
+  function endScrub(gg) { // ยกนิ้ว: พูดบล็อกที่ค้างอยู่ทันที แล้วปล่อยให้หน้าจอไหลไปหยุดนุ่ม ๆ
     const s = gg.scrub;
-    if (s && s.t) { clearTimeout(s.t); s.t = 0; speakBlock(s.list[s.idx]); }
+    if (!s) return;
+    s.active = false;
+    if (s.t) { clearTimeout(s.t); s.t = 0; speakBlock(s.list[s.idx]); }
+    if (!scrubRaf) scrubRaf = requestAnimationFrame(scrubFrame);
   }
 
   /* ---------------------------------------------------------------- Touch events
@@ -542,7 +591,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
      (ผูกแบบ passive) เราแค่ "ฟัง" ตำแหน่งนิ้วเพื่ออ่านออกเสียง; preventDefault เฉพาะ touchend
      เพื่อไม่ให้เกิด click หลังแตะ (touchend ไม่กระทบการเลื่อน) */
   function startMulti() { // สองนิ้วขึ้นไป = เลื่อนหน้า: หยุดอ่านชั่วคราวจนกว่าจะยกนิ้วครบ
-    if (g && g.scrub) clearTimeout(g.scrub.t);
+    if (g && g.scrub) { clearTimeout(g.scrub.t); g.scrub.active = false; }
     clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); dwellTimer = 0; armedEl = null;
     cancelAnimationFrame(rafId); rafId = 0;
     g = { multi: true };
@@ -608,7 +657,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     if (lastSpokenElement) ringLater();
   }
   function onTouchCancel() { // ระบบขัดจังหวะ (แจ้งเตือน/ท่าทางของระบบ) → ล้างสถานะ ไม่กดอะไร
-    if (g && g.scrub) clearTimeout(g.scrub.t);
+    if (g && g.scrub) { clearTimeout(g.scrub.t); g.scrub.active = false; }
     g = null; cur = null; armedEl = null; lastTap = 0; edgeOut = false;
     clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); dwellTimer = 0;
     cancelAnimationFrame(rafId); rafId = 0;

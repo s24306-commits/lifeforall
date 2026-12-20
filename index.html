@@ -846,11 +846,18 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   .home-hero .btn-a11y { flex: 1; padding: .15rem .4rem; font-size: .8rem; white-space: nowrap; }
 }
 
-/* ---------- โหมดตาบอด: AI EYE ให้บรรยายต่อเนื่องและคุยด้วยเสียงขึ้นก่อน เปิดฟีเจอร์ที่เหลือไว้ครบ ---------- */
+/* ---------- โหมดตาบอด: AI EYE ให้บรรยายต่อเนื่องขึ้นก่อน ซ่อนส่วนวิเคราะห์ภาพ ---------- */
 body.ui-mode-blind #view-vision .row > .col-lg-6:first-child > .card-lfa { display: flex; flex-direction: column; }
 body.ui-mode-blind #view-vision #liveBox { order: -3; margin-top: 0 !important; }
 body.ui-mode-blind #view-vision #talkBox { order: -2; }
-body.ui-mode-blind #view-vision #liveBox, body.ui-mode-blind #view-vision #talkBox { margin-bottom: 1.5rem; }
+body.ui-mode-blind #view-vision .card-lfa > .card-lfa-title,
+body.ui-mode-blind #view-vision #visionModes,
+body.ui-mode-blind #view-vision .camera-actions,
+body.ui-mode-blind #view-vision label[for="visionQuestion"],
+body.ui-mode-blind #view-vision .input-group:has(#visionQuestion),
+body.ui-mode-blind #view-vision #visionAnalyze { display: none !important; }
+/* กล้องยังต้องทำงานให้โหมดบรรยายต่อเนื่อง จึงซ่อนแบบไม่ใช้ display:none */
+body.ui-mode-blind #view-vision #visionCameraBox { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0 !important; opacity: 0; pointer-events: none; }
 
 /* ---------- Print ---------- */
 @media print {
@@ -3833,6 +3840,8 @@ body.ui-mode-blind #view-vision #liveBox, body.ui-mode-blind #view-vision #talkB
     $('#sideUserName').textContent = State.user.fullName;
     $('#sideUserTypes').textContent = typeLabels(State.user.disabilityTypes).join(', ');
     $('#sideAvatar').textContent = (State.user.fullName || 'ผ').trim().charAt(0);
+    // ผู้ใช้ที่ลงทะเบียนว่าเป็นคนตาบอดและยังไม่เคยเลือกโหมด → เข้าโหมดตาบอดให้เลย (ลากนิ้วอ่านออกเสียงจะเปิดเองตามโหมด)
+    if (!localStorage.getItem('lfa_ui') && UIX.suggested() === 'blind') UIX.setMode('blind', true);
     UIX.apply();
     $('#navAdminGroup').hidden = !isLegacyAdmin();
   }
@@ -7511,7 +7520,8 @@ body.ui-mode-blind #view-vision #liveBox, body.ui-mode-blind #view-vision #talkB
 
   <script src="./super-admin-runtime.js"></script>
   <script src="./ar-nav.js"></script>
-  <script src="buttonvoice.js?v=2"></script>
+  <script src="buttonvoice.js?v=3"></script>
+  <script src="touch-explore.js?v=5"></script>
 <script>
 /* ===== เตือนสิ่งกีดขวาง/บันได/ประตู ด้วย AI ระหว่างนำทางด้วยกล้อง ===== */
 (function () {

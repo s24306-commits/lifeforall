@@ -1,18 +1,23 @@
 /* ==========================================================================
-   LIFE FOR ALL — touch-explore.js
+   LIFE FOR ALL — touch-explore.js  (v4)
    โหมด "ลากนิ้วเพื่ออ่าน" (Touch-to-Read / Explore by Touch)
 
    วิธีใช้เมื่อเปิดโหมด
-   • แตะหรือลากนิ้ว  → อ่านชื่อปุ่ม/หัวข้อ/ช่องกรอกตรงใต้นิ้ว + กรอบไฮไลต์ + สั่นเบา ๆ (ยังไม่กด)
-   • แตะสองครั้งที่ใดก็ได้ → กดปุ่มที่เพิ่งอ่านล่าสุด  (ปรับเป็น "แช่นิ้ว 1.2 วินาที" หรือ
-     "แช่นิ้วแล้วยกนิ้วขึ้น" ได้ที่ ตั้งค่า > การเข้าถึง > การ์ด "ลากนิ้วเพื่ออ่าน")
-   • ลากสองนิ้ว → เลื่อนหน้าจอ
+   • แตะหรือลากนิ้วเดียว → อ่านชื่อปุ่ม/หัวข้อ/ช่องกรอกใต้นิ้ว + กรอบไฮไลต์ + สั่นเบา ๆ (ยังไม่กด)
+   • ลากนิ้วเดียวขึ้น-ลง → "เลื่อนตัวอ่านไปทีละบล็อกข้อความ" ลากลง = บล็อกถัดไป, ลากขึ้น = ย้อนกลับ
+     หน้าจอเลื่อนตามให้แบบนุ่ม ๆ ทางเดียวกันเสมอ (ไม่ให้เบราว์เซอร์เลื่อนสวนกับนิ้วอีก) ปิดได้ใน ตั้งค่า (smoothScrub)
+   • ลากสองนิ้ว → เลื่อนหน้าจอ (หยุดอ่านเสียงชั่วคราวจนกว่าจะยกนิ้ว)
+   • แตะสองครั้งที่ใดก็ได้ → กดปุ่มที่เพิ่งอ่านล่าสุด (หรือเลือก "แช่นิ้ว"/"ยกนิ้วเพื่อกด" ในตั้งค่า)
+
+   ค่าหลักของแอป
+   • สถานะเปิด/ปิดเก็บใน localStorage['lifeforall_touch_explore_enabled'] ('true' | 'false')
+   • ถ้า body มีคลาส ui-mode-blind (โหมดตาบอดของแอป) → เปิดอัตโนมัติ + พูดแจ้ง (ไม่เขียนทับค่าที่ผู้ใช้ตั้งไว้)
+     ออกจากโหมดตาบอด → กลับไปใช้ค่าที่ผู้ใช้เคยตั้ง
 
    การเชื่อมกับระบบเสียงเดิม
    • ใช้ window.LFA_ButtonVoice (buttonvoice.js) → ภาษา/การแปล/เสียงที่ผู้ใช้เลือกไว้ใช้ตามเดิม
      และตัดเสียงเก่าก่อนอ่านปุ่มใหม่ทุกครั้ง (เสียงไม่ซ้อนกัน)
    • ถ้าไม่มี buttonvoice.js จะใช้ window.LFA_TTS แล้วค่อย fallback เป็น speechSynthesis (th-TH)
-   • ไม่แก้ไฟล์เดิม ยกเว้นเพิ่มฟังก์ชันสาธารณะใน buttonvoice.js 4 ตัว (speakLabel/press/micBusy/cancel)
 
    ปรับแต่งจากโค้ดภายนอก
      window.LFA_TouchExplore.config({ dwellMs: 1500, anywhere: false })
@@ -25,7 +30,6 @@
   /* ---------------------------------------------------------------- ค่าตั้ง */
   const KEY = 'lfa_touchexplore';
   const DEFAULTS = {
-    on: false,            // เปิดโหมดไว้ (จำค่าข้ามการเปิดแอป)
     activation: 'double', // 'double' แตะสองครั้ง | 'dwell' แช่นิ้วแล้วกดเลย | 'lift' แช่นิ้วแล้วยกนิ้วเพื่อกด
     vibrate: true,        // สั่นเบา ๆ เมื่อนิ้วโดนปุ่มใหม่
     desktopTest: false,   // โหมดทดสอบบนคอมพิวเตอร์: เมาส์ชี้เพื่ออ่าน / ดับเบิลคลิกเพื่อกด
@@ -33,13 +37,29 @@
     doubleTapMs: 350,     // ระยะห่างสูงสุดระหว่างการแตะ 2 ครั้ง
     tapMaxMs: 350,        // แตะนานเกินนี้ไม่นับเป็น "แตะ"
     moveSlop: 12,         // นิ้วขยับเกินกี่พิกเซลถึงนับเป็น "ลาก"
+    scrollSlop: 15,       // ลากแนวตั้งเกินกี่พิกเซลถึงนับว่ากำลังเลื่อนหน้า (เบราว์เซอร์เลื่อนเอง)
+    scrollIntentMs: 120,  // ระหว่างเลื่อน ให้รอให้นิ้วอยู่บนปุ่มนานขึ้นอีกนิดก่อนอ่าน กันเสียงรัว
     intentMs: 70,         // ตอนลากเร็ว ๆ ให้รอให้นิ้วหยุดบนปุ่มนี้ก่อนอ่าน (กันอ่านรัวทุกปุ่มที่ผ่าน)
     anywhere: true,       // แตะสองครั้งที่ใดก็ได้ (false = ต้องแตะที่ปุ่มเดิมหรือที่ว่างเท่านั้น)
-    respectMic: true      // ไม่พูดตอนไมค์เปิดอยู่ (กันเสียงย้อนเข้าไมค์/เรียก SOS ผิด)
+    respectMic: true,     // ไม่พูดตอนไมค์เปิดอยู่ (กันเสียงย้อนเข้าไมค์/เรียก SOS ผิด)
+    smoothScrub: true,    // ลากนิ้วเดียวขึ้น-ลง = เลื่อนตัวอ่านทีละบล็อก + หน้าจอเลื่อนตามนุ่ม ๆ (false = ให้เบราว์เซอร์เลื่อนเอง)
+    scrubStepPx: 56,      // ลากนิ้วกี่พิกเซลถึงจะเปลี่ยนไปบล็อกถัดไป/ก่อนหน้า
+    scrubAnchor: 0.3,     // บล็อกที่อ่านอยู่จะถูกเลื่อนมาอยู่ที่ตำแหน่งนี้ของจอ (0 = บนสุด, 1 = ล่างสุด)
+    scrubReadMs: 110      // ลากเร็ว ๆ ให้รอให้ตัวอ่านหยุดก่อนค่อยพูด (กันเสียงรัว) กรอบไฮไลต์ยังเลื่อนทันที
   };
   let prefs = Object.assign({}, DEFAULTS);
   try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ใช้ค่าเริ่มต้น */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) { /* ignore */ } };
+
+  /* ค่าเปิด/ปิดหลักของแอป (ค่าที่ "ผู้ใช้ตั้งเอง" เท่านั้น — การเปิดอัตโนมัติจากโหมดตาบอดไม่เขียนทับค่านี้) */
+  const EN_KEY = 'lifeforall_touch_explore_enabled';
+  const lsGet = () => { try { return localStorage.getItem(EN_KEY); } catch (e) { return null; } };
+  const lsSet = (v) => { try { localStorage.setItem(EN_KEY, String(!!v)); } catch (e) { /* ignore */ } };
+  if (prefs.on !== undefined) { // ย้ายค่าจากเวอร์ชัน 1 (เคยเก็บ on ไว้ในคีย์ lfa_touchexplore)
+    if (prefs.on === true && lsGet() === null) lsSet(true);
+    delete prefs.on; save();
+  }
+  const userWants = () => lsGet() === 'true';
 
   const $ = (s, r) => (r || document).querySelector(s);
   const clean = (t) => String(t || '').replace(/\s+/g, ' ').replace(/\s*\*$/, '').trim();
@@ -54,9 +74,10 @@
 [data-contrast="high"] .lfa-te-fab{background:#000;color:#ffd400;border-color:#ffd400}
 [data-contrast="high"] .lfa-te-fab[aria-pressed="true"]{background:#ffd400;color:#000;border-color:#000}
 
-/* เฉพาะตอนเปิดโหมด: กันหน้าจอเลื่อน/ซูม/เมนูกดค้าง ขณะลากนิ้วสำรวจ */
-html.lfa-te-on,html.lfa-te-on body,html.lfa-te-on *{touch-action:none}
-html.lfa-te-on,html.lfa-te-on body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* เฉพาะตอนเปิดโหมด: ไม่ใช้ touch-action:none จึงเลื่อนหน้า (pan) และซูมสองนิ้ว (pinch) ได้ตามปกติ
+   manipulation = ตัดการซูมด้วยการแตะสองครั้ง เพื่อให้ "แตะสองครั้งเพื่อกด" ไม่ถูกเบราว์เซอร์แย่งไปซูม */
+html.lfa-te-on,html.lfa-te-on *{touch-action:manipulation}
+html.lfa-te-on,html.lfa-te-on body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 html.lfa-te-on *{-webkit-tap-highlight-color:transparent}
 html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-select:text}
 
@@ -231,7 +252,8 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     return ring;
   }
   function placeRing(el) {
-    const r = el.getBoundingClientRect(), pad = 4;
+    const useRange = lastSpokenRange && el === lastSpokenElement && lastSpokenRange.startContainer.isConnected;
+    const r = (useRange ? lastSpokenRange : el).getBoundingClientRect(), pad = 4;
     ensureRing();
     ring.style.left = (r.left - pad) + 'px';
     ring.style.top = (r.top - pad) + 'px';
@@ -255,6 +277,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
   let active = false;
   let cur = null;                  // Element ที่นิ้วอยู่ตอนนี้ (null = ที่ว่าง/นอกจอ)
   let lastSpokenElement = null;    // Element ที่อ่านล่าสุด (เป้าหมายของการกด)
+  let lastSpokenRange = null;      // ช่วงข้อความ (กรณีบล็อกข้อความล้วน) ใช้วางกรอบไฮไลต์
   let g = null;                    // รอบการสัมผัสปัจจุบัน
   let pending = 0, dwellTimer = 0, armedEl = null;
   let lastTap = 0;
@@ -265,14 +288,14 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     cur = el;
     clearTimeout(pending); pending = 0;
     clearTimeout(dwellTimer); armedEl = null;
-    if (el && g && (prefs.activation === 'dwell' || prefs.activation === 'lift')) {
+    if (el && g && !g.multi && !g.scrolling && (prefs.activation === 'dwell' || prefs.activation === 'lift')) {
       dwellTimer = setTimeout(() => dwellFire(el), prefs.dwellMs);
     }
   }
   /** อ่าน Element นี้ทันที: ตัดเสียงเก่า → ไฮไลต์ → สั่น → พูด */
   function readNow(el) {
     stopSpeech();
-    lastSpokenElement = el;
+    lastSpokenElement = el; lastSpokenRange = null;
     showRing(el);
     buzz(25);
     speakLabel(el, labelOf(el), extraOf(el));
@@ -295,7 +318,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     setCur(el);                       // el = null เมื่อเข้าที่ว่าง → กลับเข้าปุ่มเดิมจะอ่านใหม่
     if (!el) return;
     if (immediate) readNow(el);
-    else pending = setTimeout(() => { pending = 0; if (cur === el) readNow(el); }, prefs.intentMs);
+    else pending = setTimeout(() => { pending = 0; if (cur === el) readNow(el); }, g && g.scrolling ? prefs.scrollIntentMs : prefs.intentMs);
   }
   function queuePoint(x, y) { // จำกัดให้ประมวลผลไม่เกิน 1 ครั้งต่อเฟรม
     rafPt = { x, y };
@@ -303,7 +326,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     rafId = requestAnimationFrame(() => {
       rafId = 0;
       const p = rafPt; rafPt = null;
-      if (p && g && !g.scroll) point(p.x, p.y, false);
+      if (p && g && !g.multi) point(p.x, p.y, false);
     });
   }
 
@@ -313,6 +336,10 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
       lastSpokenElement = null;
       hideRing();
       speakRaw('ยังไม่ได้เลือกปุ่ม ลากนิ้วเพื่อฟังชื่อปุ่มก่อน แล้วแตะสองครั้งเพื่อกด');
+      return;
+    }
+    if (!el.matches(INTERACTIVE) && !el.closest(INTERACTIVE)) { // บล็อกข้อความธรรมดา ไม่ใช่ปุ่ม
+      speakRaw('ตรงนี้เป็นข้อความ ไม่ใช่ปุ่ม');
       return;
     }
     buzz([40, 30, 40]);
@@ -329,73 +356,244 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
   }
   function dwellFire(el) {
     dwellTimer = 0;
-    if (!g || g.scroll || cur !== el) return;
+    if (!g || g.multi || g.scrolling || cur !== el) return;
     if (prefs.activation === 'dwell') { g.done = true; activate(el); }
     else if (prefs.activation === 'lift') { armedEl = el; buzz([30, 40, 30]); tone(880, 90); } // รู้สึกสั่น/ได้ยินเสียง = พร้อมกด ยกนิ้วเพื่อกด
   }
 
-  /* ---------------------------------------------------------------- Touch events */
-  function scroller(el) {
-    for (let n = el; n && n !== document.body; n = n.parentElement) {
-      const oy = getComputedStyle(n).overflowY;
-      if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+  /* ---------------------------------------------------------------- ลากนิ้วขึ้น-ลง = เลื่อนตัวอ่านทีละบล็อก
+     ทำไม: ถ้าให้เบราว์เซอร์เลื่อนหน้าเอง เนื้อหาจะไหลสวนกับนิ้วและตัวอ่านเด้งมั่ว
+     ที่ทำ: ลากลง = บล็อกถัดไป ลากขึ้น = ย้อนกลับ (ทางเดียวเสมอ) แล้วเลื่อนหน้าตามแบบหน่วงนุ่ม ๆ ให้บล็อกนั้นอยู่ตำแหน่งคงที่ */
+  const SKIP_TAG = /^(script|style|noscript|template|svg|canvas|video|audio|iframe|option|optgroup|datalist)$/i;
+  const HEAD_RE = /^H[1-6]$/;
+  const INLINEISH = /^(inline|inline-block|contents|ruby|ruby-text)$/;
+  const ATOMIC_DESC = INTERACTIVE + ', h1, h2, h3, h4, h5, h6, img[alt]';
+
+  const rectOf = (c) => (c.range && c.range.startContainer.isConnected ? c.range : c.el).getBoundingClientRect();
+
+  function isOff(el, cs) {
+    return SKIP_TAG.test(el.tagName) || el.hidden || el.getAttribute('aria-hidden') === 'true' || el.hasAttribute('inert') ||
+      el.id === 'lfaTeRing' || el.id === 'lfaTeToggle' || cs.display === 'none' || cs.visibility === 'hidden';
+  }
+  function hasBlockChild(el) {
+    for (const c of el.children) { const d = getComputedStyle(c).display; if (!INLINEISH.test(d) && d !== 'none') return true; }
+    return false;
+  }
+  /** หน่วยที่อ่านทั้งก้อน: ปุ่ม/ลิงก์/ช่องกรอก/หัวข้อ/รูปที่มี alt (ไม่ลงไปอ่านข้างใน) */
+  function atomicOf(el, cs) {
+    if (HEAD_RE.test(el.tagName)) return true;
+    if (el.tagName === 'IMG') return !!clean(el.getAttribute('alt'));
+    if (!el.matches(INTERACTIVE)) return false;
+    return cs.display !== 'inline' || hasBlockChild(el);
+  }
+  /** เก็บบล็อกตามลำดับบนหน้าจอ: ตัวอย่าง "ราคา <b>50</b> บาท" จะเป็นบล็อกเดียว ไม่แตกเป็นชิ้น ๆ */
+  function collect(el, out) {
+    const cs = getComputedStyle(el);
+    if (isOff(el, cs)) return;
+    if (atomicOf(el, cs)) { if (labelOf(el)) out.push({ el }); return; }
+    let run = null;
+    const flush = () => {
+      if (!run) return;
+      const tx = clean(run.range.toString());
+      if (tx) {
+        if (run.inter.length === 1 && clean(run.inter[0].textContent) === tx) out.push({ el: run.inter[0] }); // ลิงก์เดี่ยว ๆ ในบรรทัด → กดได้
+        else out.push({ el, range: run.range, text: tx });
+      }
+      run = null;
+    };
+    const extend = (n) => {
+      if (!run) { run = { range: document.createRange(), inter: [] }; run.range.setStartBefore(n); }
+      run.range.setEndAfter(n);
+    };
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) { if (/\S/.test(n.nodeValue)) extend(n); else if (run) run.range.setEndAfter(n); continue; }
+      if (n.nodeType !== 1) continue;
+      const ccs = getComputedStyle(n);
+      if (isOff(n, ccs)) continue;
+      if (n.tagName === 'LABEL' && n.control) continue; // ช่องกรอกอ่านชื่อของตัวเองอยู่แล้ว
+      if (n.tagName === 'BR') { if (run) run.range.setEndAfter(n); continue; }
+      if (atomicOf(n, ccs)) { flush(); collect(n, out); continue; }
+      if (INLINEISH.test(ccs.display) && !n.querySelector(ATOMIC_DESC)) {
+        extend(n);
+        if (n.matches(INTERACTIVE)) run.inter.push(n);
+        continue;
+      }
+      flush(); collect(n, out);
     }
-    return document.scrollingElement || document.documentElement;
+    flush();
   }
-  function mid(e) {
-    const a = e.touches[0], b = e.touches[1];
-    return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
+  function scrubRoot() { // มีหน้าต่างซ้อนอยู่ (เช่น popup) → อ่านเฉพาะในนั้น
+    const ls = document.querySelectorAll('.swal2-container, .modal.show, dialog[open], [role="dialog"]');
+    for (let i = ls.length - 1; i >= 0; i--) {
+      const l = ls[i], cs = getComputedStyle(l);
+      if (!l.hidden && cs.display !== 'none' && cs.visibility !== 'hidden') return l;
+    }
+    return document.body;
   }
-  function beginScroll(e) { // สองนิ้ว = เลื่อนหน้า (ปิดการเลื่อนปกติไว้แล้ว จึงเลื่อนเอง)
-    clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); armedEl = null;
+  function buildBlocks() {
+    const out = [];
+    try { collect(scrubRoot(), out); } catch (e) { return []; }
+    return out.filter((c) => { const r = rectOf(c); return r.width > 0 || r.height > 0; });
+  }
+
+  /* เลื่อนหน้าแบบหน่วงนุ่ม ๆ (ease-out) ไปยังตำแหน่งเป้าหมาย; ถ้าเป้าหมายใหม่มา ก็แค่เปลี่ยนปลายทาง ไม่กระตุก */
+  let anim = 0, animBox = null, animTarget = 0;
+  const docBox = () => document.scrollingElement || document.documentElement;
+  const getTop = (box) => (box === docBox() ? window.scrollY : box.scrollTop);
+  const setTop = (box, v) => { try { box.scrollTo({ top: v, left: box === docBox() ? window.scrollX : box.scrollLeft, behavior: 'instant' }); } catch (e) { box.scrollTop = v; } };
+  const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function refreshRing() { if (lastSpokenElement && lastSpokenElement.isConnected && !isHidden(lastSpokenElement)) placeRing(lastSpokenElement); }
+  function animStep() {
+    anim = 0;
+    if (!animBox) return;
+    const cu = getTop(animBox), d = animTarget - cu;
+    if (Math.abs(d) < 0.6) { setTop(animBox, animTarget); refreshRing(); return; }
+    setTop(animBox, cu + d * 0.2);
+    refreshRing();
+    anim = requestAnimationFrame(animStep);
+  }
+  function scrollSmooth(box, target) {
+    animBox = box; animTarget = target;
+    if (reduceMotion()) { setTop(box, target); refreshRing(); return; }
+    if (!anim) anim = requestAnimationFrame(animStep);
+  }
+  function inFixedLayer(el) {
+    for (let n = el; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).position === 'fixed') return true;
+    return false;
+  }
+  function scrollBoxOf(el) {
+    for (let n = el.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (/(auto|scroll|overlay)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 2) return n;
+    }
+    return docBox();
+  }
+  function scrollToBlock(c) {
+    if (inFixedLayer(c.el)) return; // อยู่ในแถบที่ติดจอ (เมนูล่าง/หัวเว็บ) ไม่ต้องเลื่อน
+    const box = scrollBoxOf(c.el), isDoc = box === docBox();
+    const r = rectOf(c);
+    const top = isDoc ? 0 : box.getBoundingClientRect().top;
+    const h = isDoc ? innerHeight : box.clientHeight;
+    const anchor = r.height > h * 0.5 ? 0.12 : prefs.scrubAnchor; // บล็อกยาวมาก: เอาหัวบล็อกขึ้นมาใกล้ขอบบน
+    const max = Math.max(0, box.scrollHeight - h);
+    const target = Math.max(0, Math.min(max, getTop(box) + (r.top - (top + h * anchor))));
+    if (Math.abs(target - getTop(box)) > 1) scrollSmooth(box, target);
+  }
+
+  function speakBlock(c) {
+    stopSpeech();
+    if (c.range) {
+      const tx = c.text.length > 600 ? c.text.slice(0, 600) : c.text;
+      // buttonvoice.js ตัดข้อความเหลือ 80 ตัวอักษรก่อนแปล → ย่อหน้ายาวใช้เสียงอ่านตรง ๆ จะได้ไม่ขาดท่อน
+      if (tx.length > 80) speakRaw(tx); else speakLabel(c.el, tx, '');
+    } else speakLabel(c.el, labelOf(c.el), extraOf(c.el));
+  }
+  function scrubTo(i) {
+    const s = g.scrub, c = s.list[i];
+    s.idx = i;
+    lastSpokenElement = c.el; lastSpokenRange = c.range || null;
+    showRing(c.el);
+    buzz(12);
+    scrollToBlock(c);
+    clearTimeout(s.t);
+    s.t = setTimeout(() => { s.t = 0; speakBlock(c); }, prefs.scrubReadMs);
+  }
+  function startScrub(y) {
+    const list = buildBlocks();
+    if (!list.length) return false;
+    clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); dwellTimer = 0; armedEl = null;
     cancelAnimationFrame(rafId); rafId = 0;
-    const m = mid(e);
-    g = { scroll: true, mx: m.x, my: m.y, el: scroller(document.elementFromPoint(m.x, m.y)) };
     cur = null;
+    // เริ่มจากบล็อกที่นิ้วแตะไว้ตอนแรก (หรือบล็อกที่ใกล้ที่สุดบนจอ)
+    let idx = 0, best = Infinity;
+    list.forEach((c, i) => {
+      const r = rectOf(c);
+      const gy = g.y0 < r.top ? r.top - g.y0 : g.y0 > r.bottom ? g.y0 - r.bottom : 0;
+      const gx = g.x0 < r.left ? r.left - g.x0 : g.x0 > r.right ? g.x0 - r.right : 0;
+      const d = gy * 2 + gx;
+      if (d < best) { best = d; idx = i; }
+    });
+    g.scrub = { list, idx, acc: y - g.y0, y, t: 0, edge: false };
+    return true;
   }
-  function doScroll(e) {
-    if (e.touches.length < 2) return;
-    const m = mid(e), dx = g.mx - m.x, dy = g.my - m.y;
-    g.mx = m.x; g.my = m.y;
-    if (g.el === document.scrollingElement || g.el === document.documentElement) window.scrollBy(dx, dy);
-    else g.el.scrollBy(dx, dy);
+  function scrubMove(y) {
+    const s = g.scrub, step = Math.max(20, prefs.scrubStepPx);
+    s.acc += y - s.y; s.y = y;
+    let ni = s.idx;
+    while (s.acc >= step) { s.acc -= step; ni++; }
+    while (s.acc <= -step) { s.acc += step; ni--; }
+    if (ni === s.idx) return;
+    const last = s.list.length - 1, cl = Math.max(0, Math.min(last, ni));
+    if (cl !== ni) { // ชนต้น/ท้ายหน้า
+      s.acc = 0;
+      if (!s.edge) { s.edge = true; tone(220, 90); buzz(30); speakQueued(ni > s.idx ? 'ท้ายหน้าแล้ว' : 'ต้นหน้าแล้ว'); }
+    }
+    if (cl === s.idx) return;
+    s.edge = false;
+    scrubTo(cl);
+  }
+  function endScrub(gg) { // ยกนิ้ว: ถ้ายังไม่ได้พูดบล็อกสุดท้าย พูดเลย
+    const s = gg.scrub;
+    if (s && s.t) { clearTimeout(s.t); s.t = 0; speakBlock(s.list[s.idx]); }
+  }
+
+  /* ---------------------------------------------------------------- Touch events
+     หลักการ: ไม่เรียก preventDefault ใน touchstart/touchmove เลย → เบราว์เซอร์เลื่อนหน้าให้เองตามปกติ
+     (ผูกแบบ passive) เราแค่ "ฟัง" ตำแหน่งนิ้วเพื่ออ่านออกเสียง; preventDefault เฉพาะ touchend
+     เพื่อไม่ให้เกิด click หลังแตะ (touchend ไม่กระทบการเลื่อน) */
+  function startMulti() { // สองนิ้วขึ้นไป = เลื่อนหน้า: หยุดอ่านชั่วคราวจนกว่าจะยกนิ้วครบ
+    if (g && g.scrub) clearTimeout(g.scrub.t);
+    clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); dwellTimer = 0; armedEl = null;
+    cancelAnimationFrame(rafId); rafId = 0;
+    g = { multi: true };
+    cur = null; lastTap = 0; edgeOut = false;
+    stopSpeech();
   }
 
   function onTouchStart(e) {
     recentTouchAt = Date.now();
-    if (e.cancelable) e.preventDefault();
-    if (e.touches.length >= 2) { beginScroll(e); return; }
-    if (g && g.scroll) return; // ยังอยู่ในท่าเลื่อน รอยกนิ้วครบก่อน
+    if (e.touches.length >= 2) { startMulti(); return; }
+    if (g && g.multi) return; // ยังอยู่ในท่าสองนิ้ว รอยกนิ้วครบก่อน
     const t = e.touches[0], now = Date.now();
     clearTimeout(ringTimer);
-    g = { x0: t.clientX, y0: t.clientY, t0: now, moved: false, second: false, scroll: false, done: false };
+    const nat = !!(e.target && e.target.closest && e.target.closest('textarea, select, input[type="range"], [data-te-native]'));
+    g = { x0: t.clientX, y0: t.clientY, t0: now, moved: false, scrolling: false, second: false, done: false, multi: false, native: nat, scrub: null };
     if (prefs.activation === 'double' && lastSpokenElement && now - lastTap < prefs.doubleTapMs) {
       let ok = true;
       if (!prefs.anywhere) { const el = pick(document.elementFromPoint(t.clientX, t.clientY)); ok = !el || el === lastSpokenElement; }
-      if (ok) { g.second = true; return; } // แตะครั้งที่ 2: รอดูตอนยกนิ้วว่าเป็นการ "แตะ" จริงไหม ยังไม่อ่านอะไรใหม่
+      if (ok) { g.second = true; return; } // แตะครั้งที่ 2: รอดูตอนยกนิ้วว่าเป็นการ "แตะ" จริงไหม
     }
     point(t.clientX, t.clientY, true);
   }
   function onTouchMove(e) {
     recentTouchAt = Date.now();
-    if (e.cancelable) e.preventDefault();
     if (!g) return;
-    if (g.scroll || e.touches.length >= 2) { if (!g.scroll) beginScroll(e); doScroll(e); return; }
-    const t = e.touches[0];
-    if (!g.moved && Math.hypot(t.clientX - g.x0, t.clientY - g.y0) > prefs.moveSlop) { g.moved = true; g.second = false; }
+    if (e.touches.length >= 2) { if (!g.multi) startMulti(); return; }
+    if (g.multi) return;
+    const t = e.touches[0], dx = t.clientX - g.x0, dy = t.clientY - g.y0;
+    // นิ้วเดียว: เราคุมการเลื่อนเอง (เบราว์เซอร์ไม่เลื่อนสวนกับนิ้ว) ส่วนสองนิ้วยังเลื่อนแบบปกติ
+    if (!g.native && prefs.smoothScrub && e.cancelable) e.preventDefault();
+    if (!g.moved && Math.hypot(dx, dy) > prefs.moveSlop) { g.moved = true; g.second = false; }
+    if (g.scrub) { scrubMove(t.clientY); return; }
+    if (!g.scrolling && Math.abs(dy) > prefs.scrollSlop && Math.abs(dy) > Math.abs(dx)) { // ลากแนวตั้งต่อเนื่อง
+      g.scrolling = true;
+      clearTimeout(dwellTimer); dwellTimer = 0; armedEl = null; // ไม่นับเป็นการ "แช่นิ้ว"
+      if (!g.native && prefs.smoothScrub && startScrub(t.clientY)) { g.second = false; return; }
+    }
     if (g.second) return;
-    queuePoint(t.clientX, t.clientY);
+    queuePoint(t.clientX, t.clientY); // ลากแนวนอน/เลื่อนแบบเดิม: อ่านสิ่งที่อยู่ใต้นิ้ว
   }
   function onTouchEnd(e) {
     recentTouchAt = Date.now();
-    if (e.cancelable) e.preventDefault(); // ทำให้เบราว์เซอร์ไม่สร้าง click ตามมา
+    if (e.cancelable) e.preventDefault(); // ทำให้เบราว์เซอร์ไม่สร้าง click ตามมา (ถ้าเพิ่งเลื่อนหน้า touchend จะ cancel ไม่ได้ และก็ไม่มี click อยู่แล้ว)
     if (!g || e.touches.length > 0) return; // ยังมีนิ้วอื่นอยู่
     const gg = g; g = null;
     clearTimeout(dwellTimer); dwellTimer = 0;
     edgeOut = false;
-    if (gg.scroll) { cur = null; return; }
+    if (gg.multi) { cur = null; return; }
+    if (gg.scrub) { endScrub(gg); lastTap = 0; cur = null; if (lastSpokenElement) ringLater(); return; }
     const now = Date.now();
-    const isTap = !gg.moved && now - gg.t0 < prefs.tapMaxMs;
+    const isTap = !gg.moved && !gg.scrolling && now - gg.t0 < prefs.tapMaxMs;
     if (gg.second) {
       lastTap = 0;
       cur = null;
@@ -409,7 +607,8 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     cur = null; // ยกนิ้วแล้วแตะใหม่ = อ่านใหม่
     if (lastSpokenElement) ringLater();
   }
-  function onTouchCancel() { // ระบบขัดจังหวะ (แจ้งเตือน/ท่าทางของระบบ/นิ้วหลุดขอบจอ) → ล้างสถานะ ไม่กดอะไร
+  function onTouchCancel() { // ระบบขัดจังหวะ (แจ้งเตือน/ท่าทางของระบบ) → ล้างสถานะ ไม่กดอะไร
+    if (g && g.scrub) clearTimeout(g.scrub.t);
     g = null; cur = null; armedEl = null; lastTap = 0; edgeOut = false;
     clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); dwellTimer = 0;
     cancelAnimationFrame(rafId); rafId = 0;
@@ -424,7 +623,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     const fromMouseTest = prefs.desktopTest && e.detail > 0;
     if (fromTouch || fromMouseTest) { e.preventDefault(); e.stopImmediatePropagation(); }
   }
-  /** pointer ของนิ้วถูกบล็อกไม่ให้ถึงโค้ดของปุ่ม (เช่น ปุ่มกดค้าง SOS / การลากแผนที่) ขณะสำรวจ */
+  /** pointerdown/up ของนิ้วไม่ให้ถึงโค้ดของปุ่ม (เช่น ปุ่มกดค้าง SOS) ขณะสำรวจ — กันกดโดยไม่ตั้งใจ */
   function onPointer(e) {
     if (e.pointerType === 'touch') e.stopImmediatePropagation();
   }
@@ -446,15 +645,16 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
   }
   function onVisibility() { if (document.hidden) { onTouchCancel(); stopSpeech(); } }
 
-  const OPT_T = { capture: true, passive: false };
+  const OPT_P = { capture: true, passive: true };   // touchstart/cancel: passive
+  const OPT_T = { capture: true, passive: false };  // touchmove (กันเบราว์เซอร์เลื่อนสวนกับตัวอ่าน) / touchend (กัน click)
   const OPT_C = { capture: true };
-  const touchEvents = [['touchstart', onTouchStart], ['touchmove', onTouchMove], ['touchend', onTouchEnd], ['touchcancel', onTouchCancel]];
-  const pointerEvents = ['pointerdown', 'pointerup', 'pointermove', 'pointercancel'];
+  const touchEvents = [['touchstart', onTouchStart, OPT_P], ['touchmove', onTouchMove, OPT_T], ['touchend', onTouchEnd, OPT_T], ['touchcancel', onTouchCancel, OPT_P]];
+  const pointerEvents = ['pointerdown', 'pointerup', 'pointercancel'];
   function bind(on) {
     const m = on ? 'addEventListener' : 'removeEventListener';
     // ผูกกับ window (capture) เพื่อให้ทำงานก่อน listener ของ document/ปุ่ม/buttonvoice.js
-    // และผูกเฉพาะตอนเปิดโหมด เพื่อไม่ให้ listener แบบ non-passive ทำให้การเลื่อนปกติกระตุก
-    touchEvents.forEach((p) => window[m](p[0], p[1], OPT_T));
+    // และผูกเฉพาะตอนเปิดโหมด
+    touchEvents.forEach((p) => window[m](p[0], p[1], p[2]));
     pointerEvents.forEach((n) => window[m](n, onPointer, OPT_C));
     window[m]('click', onClick, OPT_C);
     window[m]('contextmenu', onContextMenu, OPT_C);
@@ -466,16 +666,46 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     window[m]('resize', followScroll);
   }
 
-  /* ---------------------------------------------------------------- ปุ่มเปิด/ปิด + การ์ดตั้งค่า */
-  let fab = null;
-  function onMessage() {
-    const how = prefs.activation === 'dwell'
+  /* ---------------------------------------------------------------- ปุ่มเปิด/ปิด + ค่าหลัก + โหมดคนตาบอด */
+  let fab = null, optOut = false, lastBlind = false;
+  const BLIND_CLASS = 'ui-mode-blind'; // body.ui-mode-blind ถูกตั้งโดย UIX.apply() ใน index.html เมื่อเลือกโหมด "ตาบอด"
+  const isBlindMode = () => !!(document.body && document.body.classList.contains(BLIND_CLASS));
+
+  function howText() {
+    return prefs.activation === 'dwell'
       ? 'แช่นิ้วบนปุ่มค้างไว้ ' + (prefs.dwellMs / 1000).toString().replace('.', ' จุด ') + ' วินาทีเพื่อกด'
       : prefs.activation === 'lift'
         ? 'แช่นิ้วค้างไว้จนรู้สึกสั่น แล้วยกนิ้วขึ้นเพื่อกด'
         : 'แตะสองครั้งเพื่อกด';
-    return 'เปิดโหมดสัมผัสเพื่ออ่านแล้ว ลากนิ้วบนหน้าจอเพื่อฟังชื่อปุ่ม และ' + how + ' ใช้สองนิ้วลากเพื่อเลื่อนหน้าจอ';
   }
+  const onMessage = () => 'เปิดโหมดสัมผัสเพื่ออ่านแล้ว ลากนิ้วบนหน้าจอเพื่อฟังชื่อปุ่ม และ' + howText() + (prefs.smoothScrub ? ' ลากนิ้วลงเพื่ออ่านบล็อกถัดไป ลากขึ้นเพื่อย้อนกลับ หน้าจอจะเลื่อนตามให้เอง หรือใช้สองนิ้วเลื่อนหน้าจอ' : ' ลากนิ้วขึ้นลงหรือสองนิ้วเพื่อเลื่อนหน้าจอได้ตามปกติ');
+  const autoMessage = () => 'เปิดระบบลากนิ้วอ่านออกเสียงอัตโนมัติแล้ว ลากนิ้วเพื่อฟังชื่อปุ่ม และ' + howText();
+
+  /** พูดต่อคิว ไม่ตัดเสียงอื่น (เช่น "เปลี่ยนเป็นโหมด ตาบอด แล้ว" ที่แอปพูดอยู่) */
+  function speakQueued(text) {
+    if (!text || micBusy()) return;
+    if (window.LFA_TTS && window.LFA_TTS.speak) {
+      try { window.LFA_TTS.speak(text, { interrupt: false }); return; } catch (e) { /* ใช้ทางสำรอง */ }
+    }
+    speakRaw(text);
+  }
+
+  /** เปิดแอปมาแล้วเบราว์เซอร์มักยังไม่ยอมให้พูด จนกว่าผู้ใช้จะแตะจอครั้งแรก → รอแตะครั้งแรกแล้วค่อยพูดแจ้ง */
+  let pendingHello = null;
+  function announceWhenAllowed(text) {
+    const ua = navigator.userActivation;
+    if (!ua || ua.hasBeenActive) { speakQueued(text); return; }
+    const first = !pendingHello;
+    pendingHello = text;
+    if (!first) return;
+    const fire = () => {
+      ['touchstart', 'pointerdown', 'keydown', 'click'].forEach((n) => window.removeEventListener(n, fire, true));
+      const t = pendingHello; pendingHello = null;
+      if (t && active) setTimeout(() => speakQueued(t), 150);
+    };
+    ['touchstart', 'pointerdown', 'keydown', 'click'].forEach((n) => window.addEventListener(n, fire, { capture: true, passive: true }));
+  }
+
   function syncUi() {
     if (fab) {
       fab.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -483,18 +713,43 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
       fab.title = 'เปิด/ปิด โหมดลากนิ้วเพื่ออ่าน';
     }
     const sw = $('#teOn'); if (sw) sw.checked = active;
+    const note = $('#teBlindNote'); if (note) note.hidden = !(active && isBlindMode());
   }
+  /**
+   * opt.manual   = ผู้ใช้สั่งเอง (สวิตช์/ปุ่มลอย/คำสั่ง) → บันทึกลง localStorage เป็นค่าหลัก
+   * opt.auto     = เปิดอัตโนมัติจากโหมดตาบอด → ไม่บันทึก (ออกจากโหมดตาบอดแล้วจะคืนค่าเดิมของผู้ใช้)
+   * opt.announce = false เพื่อไม่พูด
+   */
   function setOn(v, opt) {
     opt = opt || {};
     v = !!v;
+    if (opt.manual) {
+      lsSet(v);
+      optOut = !v && isBlindMode(); // ผู้ใช้ปิดเองระหว่างโหมดตาบอด → เคารพจนกว่าจะเข้าโหมดตาบอดใหม่ / เปิดแอปใหม่
+    }
     if (v === active) { syncUi(); return; }
     active = v;
-    prefs.on = v; save();
     document.documentElement.classList.toggle('lfa-te-on', v);
     bind(v);
     if (!v) { onTouchCancel(); lastSpokenElement = null; clearTimeout(ringTimer); hideRing(); }
     syncUi();
-    if (opt.announce !== false) { stopSpeech(); speakRaw(v ? onMessage() : 'ปิดโหมดสัมผัสเพื่ออ่านแล้ว'); }
+    if (opt.announce === false) return;
+    if (opt.auto) { announceWhenAllowed(autoMessage()); return; }
+    stopSpeech();
+    speakRaw(v ? onMessage() : 'ปิดโหมดสัมผัสเพื่ออ่านแล้ว');
+  }
+
+  /** เข้า/ออกโหมดคนตาบอดของแอป */
+  function onBlindChange(blind) {
+    lastBlind = blind;
+    if (blind) { optOut = false; if (!active) setOn(true, { auto: true }); else syncUi(); }
+    else { optOut = false; setOn(userWants(), { announce: false }); } // คืนค่าที่ผู้ใช้เคยตั้ง
+  }
+  function watchBlindMode() {
+    new MutationObserver(() => {
+      const b = isBlindMode();
+      if (b !== lastBlind) onBlindChange(b);
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 
   function buildFab() {
@@ -505,7 +760,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     fab.className = 'lfa-te-fab';
     fab.dataset.voiceSkip = '1'; // buttonvoice.js ไม่ต้องพูด "กดปุ่ม…" ทับ เพราะเราพูดแจ้งสถานะเอง
     fab.innerHTML = '<i class="bi bi-hand-index-thumb" aria-hidden="true"></i>';
-    fab.addEventListener('click', () => setOn(!active));
+    fab.addEventListener('click', () => setOn(!active, { manual: true }));
     document.body.appendChild(fab);
     syncUi();
   }
@@ -519,9 +774,10 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     box.className = 'card-lfa mt-3';
     box.setAttribute('aria-labelledby', 'teTitle');
     box.innerHTML =
-      '<h2 class="card-lfa-title" id="teTitle"><i class="bi bi-hand-index-thumb" aria-hidden="true"></i>ลากนิ้วเพื่ออ่าน (สำรวจด้วยการสัมผัส)</h2>' +
+      '<h2 class="card-lfa-title" id="teTitle"><i class="bi bi-hand-index-thumb" aria-hidden="true"></i>ระบบลากนิ้วอ่านออกเสียง (Touch-to-Read)</h2>' +
       '<div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="teOn">' +
-      '<label class="form-check-label" for="teOn">เปิดโหมดลากนิ้วเพื่ออ่าน</label></div>' +
+      '<label class="form-check-label" for="teOn">ระบบลากนิ้วอ่านออกเสียง (Touch-to-Read)</label></div>' +
+      '<p id="teBlindNote" class="small text-muted-lfa" hidden>โหมดตาบอดเปิดอยู่ ระบบนี้จึงเปิดให้อัตโนมัติ (ถ้าปิดเอง จะปิดไว้จนกว่าจะเข้าโหมดตาบอดใหม่)</p>' +
       '<label for="teAct" class="form-label fw-semibold">วิธีกดปุ่มที่เลือกอยู่</label>' +
       '<select id="teAct" class="form-select form-select-lg mb-3">' +
       '<option value="double">แตะสองครั้งที่ใดก็ได้บนหน้าจอ (แนะนำ)</option>' +
@@ -529,19 +785,66 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
       '<option value="lift">แช่นิ้วค้างไว้จนสั่น แล้วยกนิ้วขึ้นเพื่อกด</option></select>' +
       '<div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="teVib">' +
       '<label class="form-check-label" for="teVib">สั่นเบา ๆ เมื่อนิ้วโดนปุ่มใหม่</label></div>' +
+      '<div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="teScrub">' +
+      '<label class="form-check-label" for="teScrub">ลากนิ้วเดียวขึ้น-ลงเพื่ออ่านทีละบล็อก หน้าจอเลื่อนตามให้นุ่ม ๆ (ปิด = ให้เบราว์เซอร์เลื่อนเอง)</label></div>' +
       '<div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="teDesk">' +
       '<label class="form-check-label" for="teDesk">โหมดทดสอบบนคอมพิวเตอร์ (เมาส์ชี้เพื่ออ่าน ดับเบิลคลิกเพื่อกด)</label></div>' +
-      '<p class="small text-muted-lfa mt-2 mb-0">ใช้สองนิ้วลากเพื่อเลื่อนหน้าจอ · ปุ่มลอยสีม่วงมุมล่างซ้ายใช้เปิด/ปิดโหมดได้ทุกหน้า</p>';
+      '<p class="small text-muted-lfa mt-2 mb-0">ลากนิ้วลง = บล็อกถัดไป ลากขึ้น = ย้อนกลับ · สองนิ้วเลื่อนหน้าจอเองได้ · ปุ่มลอยสีม่วงมุมล่างซ้ายใช้เปิด/ปิดได้ทุกหน้า</p>';
     if (anchor.id === 'bvBox' || anchor.id === 'a11yForm') anchor.insertAdjacentElement('afterend', box); else anchor.appendChild(box);
 
     $('#teOn').checked = active;
     $('#teAct').value = prefs.activation;
     $('#teVib').checked = !!prefs.vibrate;
     $('#teDesk').checked = !!prefs.desktopTest;
-    $('#teOn').addEventListener('change', (e) => setOn(e.target.checked));
+    $('#teScrub').checked = !!prefs.smoothScrub;
+    $('#teOn').addEventListener('change', (e) => setOn(e.target.checked, { manual: true }));
     $('#teAct').addEventListener('change', (e) => { prefs.activation = e.target.value; save(); });
     $('#teVib').addEventListener('change', (e) => { prefs.vibrate = e.target.checked; save(); });
+    $('#teScrub').addEventListener('change', (e) => { prefs.smoothScrub = e.target.checked; save(); });
     $('#teDesk').addEventListener('change', (e) => { prefs.desktopTest = e.target.checked; save(); });
+    syncUi();
+  }
+
+  /* ---------------------------------------------------------------- ต้อนรับผู้ใช้ใหม่ที่มองไม่เห็น
+     เปิดแอปครั้งแรก (ยังไม่เคยเลือกโหมด + ยังไม่ล็อกอิน) → แตะจอครั้งแรกแล้วพูดบอกวิธี
+     "แตะนิ้วเดียวค้างไว้ประมาณ 2 วินาที" = เลือกโหมดตาบอด (กดปุ่มโหมดตาบอดในหน้าเข้าสู่ระบบให้) */
+  function setupWelcome() {
+    const WK = 'lfa_te_welcome_n', HOLD_MS = 2000, MAX_SAY = 2;
+    let saved = null, n = 0;
+    try { saved = localStorage.getItem('lfa_ui'); n = +(localStorage.getItem(WK) || 0); } catch (e) { return; }
+    if (saved || isBlindMode()) return;
+    const authShown = () => { const a = document.getElementById('authScreen'); return !!a && !a.hidden; };
+    let spoke = false, timer = 0, sx = 0, sy = 0;
+    const done = () => {
+      clearTimeout(timer);
+      window.removeEventListener('touchstart', ts, true); window.removeEventListener('touchmove', tm, true);
+      window.removeEventListener('touchend', te, true); window.removeEventListener('touchcancel', te, true);
+    };
+    function ts(e) {
+      let s = null; try { s = localStorage.getItem('lfa_ui'); } catch (x) { /* ignore */ }
+      if (s || isBlindMode() || !authShown()) { done(); return; }
+      clearTimeout(timer);
+      if (e.touches.length !== 1) return;
+      if (!spoke && n < MAX_SAY) {
+        spoke = true;
+        try { localStorage.setItem(WK, String(n + 1)); } catch (x) { /* ignore */ }
+        setTimeout(() => speakQueued('ยินดีต้อนรับสู่ LIFE FOR ALL ถ้าคุณมองไม่เห็น ให้แตะนิ้วเดียวค้างไว้บนหน้าจอประมาณ 2 วินาที เพื่อเปิดโหมดตาบอด'), 200);
+      }
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+      timer = setTimeout(() => {
+        const chip = document.querySelector('#authModes [data-ui-mode="blind"]') || document.querySelector('[data-ui-mode="blind"]');
+        if (chip) { buzz([40, 60, 40]); done(); chip.click(); }
+      }, HOLD_MS);
+    }
+    function tm(e) {
+      const t = e.touches[0]; if (!t) return;
+      if (Math.hypot(t.clientX - sx, t.clientY - sy) > 14) clearTimeout(timer);
+    }
+    function te() { clearTimeout(timer); }
+    window.addEventListener('touchstart', ts, { capture: true, passive: true });
+    window.addEventListener('touchmove', tm, { capture: true, passive: true });
+    window.addEventListener('touchend', te, { capture: true, passive: true });
+    window.addEventListener('touchcancel', te, { capture: true, passive: true });
   }
 
   /* ---------------------------------------------------------------- เริ่มทำงาน + API */
@@ -549,13 +852,19 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     injectCss();
     buildFab();
     buildCard();
-    if (prefs.on) { active = false; setOn(true, { announce: false }); }
+    lastBlind = isBlindMode();
+    if (lastBlind) setOn(true, { auto: true });            // โหมดตาบอด → เปิดอัตโนมัติ
+    else setOn(userWants(), { announce: false });          // โหมดอื่น → ใช้ค่าที่ผู้ใช้ตั้งไว้
+    setupWelcome();                                        // ผู้ใช้ใหม่ที่มองไม่เห็น: พูดบอกวิธีเปิดโหมดตาบอด
+    watchBlindMode();                                      // สลับโหมดระหว่างใช้งาน (UIX.apply() เปลี่ยนคลาสของ body)
   }
   window.LFA_TouchExplore = {
-    enable: () => setOn(true),
-    disable: () => setOn(false),
-    toggle: () => setOn(!active),
+    enable: () => setOn(true, { manual: true }),
+    disable: () => setOn(false, { manual: true }),
+    toggle: () => setOn(!active, { manual: true }),
     isOn: () => active,
+    isBlindMode,
+    syncBlindMode: () => onBlindChange(isBlindMode()), // เรียกเองได้ถ้าเปลี่ยนโหมดโดยไม่เปลี่ยนคลาส body
     config: (o) => { Object.assign(prefs, o || {}); save(); syncUi(); return Object.assign({}, prefs); },
     labelOf, // เผื่อทดสอบ
     activate: () => activate(lastSpokenElement)

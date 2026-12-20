@@ -1260,7 +1260,10 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
       <div class="mode-chips" id="homeModes" data-mode-chips="1" role="group" aria-labelledby="homeModeTitle"></div>
     </section>
 
-    <h2 class="h4 fw-bold mb-3">ใช้บ่อย</h2>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h2 class="h4 fw-bold mb-0">ใช้บ่อย</h2>
+      <button type="button" class="btn btn-lfa-outline btn-sm ms-auto" id="homeQuickEdit"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i>เลือกทางลัด</button>
+    </div>
     <div class="quick-grid mb-4" id="homeQuick">
       <button type="button" class="quick-card qc-purple" data-view="vision"><span class="qc-icon" aria-hidden="true"><i class="bi bi-camera"></i></span><span class="qc-title">ถ่ายภาพให้ AI ดู</span><span class="qc-desc">อ่านป้าย ฉลาก เอกสาร ธนบัตร</span></button>
       <button type="button" class="quick-card qc-orange" data-view="companion"><span class="qc-icon" aria-hidden="true"><i class="bi bi-chat-heart"></i></span><span class="qc-title">คุยกับเพื่อนคู่ใจ</span><span class="qc-desc">พูดคุย ปรึกษา ให้กำลังใจ</span></button>
@@ -3936,7 +3939,70 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   };
 
   /* ======================= HOME ======================= */
+  // ---------- ทางลัด "ใช้บ่อย" เลือกเองได้ ----------
+  const QUICK_CATALOG = [
+    { id: 'vision', view: 'vision', icon: 'camera', title: 'ถ่ายภาพให้ AI ดู', desc: 'อ่านป้าย ฉลาก เอกสาร ธนบัตร' },
+    { id: 'companion', view: 'companion', icon: 'chat-heart', title: 'คุยกับเพื่อนคู่ใจ', desc: 'พูดคุย ปรึกษา ให้กำลังใจ' },
+    { id: 'meds', view: 'daily', tab: 'daily:meds', icon: 'capsule', title: 'เตือนยาและนัดหมาย', desc: 'ไม่พลาดสิ่งสำคัญในแต่ละวัน' },
+    { id: 'community', view: 'community', icon: 'hand-thumbs-up', title: 'ขอความช่วยเหลือ', desc: 'อาสาสมัครและชุมชนใกล้คุณ' },
+    { id: 'communication', view: 'communication', icon: 'chat-square-text', title: 'สื่อสาร', desc: 'เสียงเป็นข้อความ ข้อความเป็นเสียง' },
+    { id: 'navigation', view: 'navigation', icon: 'signpost-split', title: 'นำทาง', desc: 'หาสถานที่และเส้นทาง' },
+    { id: 'daily', view: 'daily', icon: 'calendar-check', title: 'ชีวิตประจำวัน', desc: 'จัดการกิจวัตรของวัน' },
+    { id: 'learning', view: 'learning', icon: 'mortarboard', title: 'การเรียนรู้', desc: 'สรุปและอธิบายบทเรียน' },
+    { id: 'shopping', view: 'shopping', icon: 'cart3', title: 'ช้อปปิ้ง', desc: 'อ่านฉลากสินค้า' },
+    { id: 'bridge', view: 'bridge', icon: 'people', title: 'Disability Bridge', desc: 'หลายคนคุยกันได้' },
+    { id: 'sos', view: 'sos', icon: 'life-preserver', title: 'SOS ฉุกเฉิน', desc: 'แจ้งผู้ติดต่อฉุกเฉิน' },
+    { id: 'settings', view: 'settings', icon: 'universal-access', title: 'ตั้งค่าการเข้าถึง', desc: 'ปรับหน้าจอให้เหมาะกับคุณ' }
+  ];
+  const QUICK_DEFAULT = ['vision', 'companion', 'meds', 'community'];
+  const QUICK_MAX = 6;
+  const QUICK_TONES = ['qc-purple', 'qc-orange', 'qc-green', 'qc-blue'];
+  function quickIds() {
+    const saved = store.lget('lfa_quick', null);
+    const valid = Array.isArray(saved) ? saved.filter((id) => QUICK_CATALOG.some((q) => q.id === id)) : [];
+    return valid.length ? valid.slice(0, QUICK_MAX) : QUICK_DEFAULT.slice();
+  }
+  function renderQuick() {
+    const box = $('#homeQuick');
+    if (!box) return;
+    const staff = isStaffUser();
+    const off = new Set((CFG.modules || []).filter((m) => !m.enabled && !staff).map((m) => m.view));
+    box.innerHTML = '';
+    quickIds().forEach((id, i) => {
+      const q = QUICK_CATALOG.find((x) => x.id === id);
+      if (!q) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'quick-card ' + QUICK_TONES[i % QUICK_TONES.length];
+      b.dataset.view = q.view;
+      if (q.tab) b.dataset.openTab = q.tab;
+      b.hidden = off.has(q.view);
+      b.innerHTML = '<span class="qc-icon" aria-hidden="true"><i class="bi bi-' + q.icon + '"></i></span><span class="qc-title">' + q.title + '</span><span class="qc-desc">' + q.desc + '</span>';
+      box.appendChild(b);
+    });
+  }
+  function editQuick() {
+    const cur = new Set(quickIds());
+    const html = '<p class="text-start mb-2">เลือกได้สูงสุด ' + QUICK_MAX + ' อย่าง</p><div class="text-start" id="quickPick">' +
+      QUICK_CATALOG.map((q) => '<label class="d-flex align-items-center gap-2 py-2" style="font-size:1.05rem"><input type="checkbox" class="form-check-input mt-0" style="width:1.3rem;height:1.3rem" value="' + q.id + '"' + (cur.has(q.id) ? ' checked' : '') + '><i class="bi bi-' + q.icon + '" aria-hidden="true"></i><span>' + q.title + '</span></label>').join('') + '</div>';
+    Swal.fire({
+      title: 'เลือกทางลัด "ใช้บ่อย"', html, showCancelButton: true, showDenyButton: true,
+      confirmButtonText: 'บันทึก', denyButtonText: 'ค่าเริ่มต้น', cancelButtonText: 'ยกเลิก',
+      preConfirm: () => {
+        const ids = Array.from(document.querySelectorAll('#quickPick input:checked')).map((i) => i.value);
+        if (!ids.length) { Swal.showValidationMessage('เลือกอย่างน้อย 1 อย่าง'); return false; }
+        if (ids.length > QUICK_MAX) { Swal.showValidationMessage('เลือกได้ไม่เกิน ' + QUICK_MAX + ' อย่าง'); return false; }
+        return ids;
+      }
+    }).then((r) => {
+      if (r.isConfirmed) { store.lset('lfa_quick', r.value); renderQuick(); }
+      else if (r.isDenied) { store.lset('lfa_quick', QUICK_DEFAULT); renderQuick(); }
+    });
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest('#homeQuickEdit')) editQuick(); });
+
   ViewInit.home = async () => {
+    renderQuick();
     const h = new Date().getHours();
     const greet = h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
     $('#homeGreeting').textContent = greet + ' คุณ' + firstName();
@@ -7439,8 +7505,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
 
   <script src="./super-admin-runtime.js"></script>
   <script src="./ar-nav.js"></script>
-  <script src="buttonvoice.js?v=3"></script>
-<script src="touch-explore.js?v=1"></script>
+  <script src="buttonvoice.js?v=2"></script>
 <script>
 /* ===== เตือนสิ่งกีดขวาง/บันได/ประตู ด้วย AI ระหว่างนำทางด้วยกล้อง ===== */
 (function () {

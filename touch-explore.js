@@ -141,9 +141,32 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     if (b && b.speakLabel) b.speakLabel(el, label, extra);
     else speakRaw(extra ? label + ', ' + extra : label);
   }
+  /* iPhone (Safari) ไม่มี navigator.vibrate → ใช้เทคนิคสวิตช์ <input type=checkbox switch> (iOS 17.4+)
+     การสลับสวิตช์ด้วยโค้ดจะทำให้เครื่องสั่น "แตะเบา ๆ" 1 ที (ปรับความแรง/ความยาวไม่ได้) */
+  let iosSw = null, iosLast = 0;
+  function iosTick() {
+    try {
+      if (!iosSw) {
+        const lab = document.createElement('label');
+        lab.setAttribute('aria-hidden', 'true');
+        lab.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;overflow:hidden;pointer-events:none;z-index:-1';
+        const inp = document.createElement('input');
+        inp.type = 'checkbox'; inp.setAttribute('switch', ''); inp.tabIndex = -1;
+        lab.appendChild(inp); document.body.appendChild(lab);
+        iosSw = lab;
+      }
+      iosSw.click();
+    } catch (e) { /* ไม่รองรับ */ }
+  }
   function buzz(pattern) {
-    if (!prefs.vibrate || !navigator.vibrate) return;
-    try { navigator.vibrate(pattern); } catch (e) { /* ไม่รองรับ */ }
+    if (!prefs.vibrate) return;
+    if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) { /* ไม่รองรับ */ } return; }
+    const now = Date.now();
+    if (now - iosLast < 45) return; // กันสั่นรัวจนเป็นเสียงตึ่ง ๆ
+    iosLast = now;
+    const n = Array.isArray(pattern) ? Math.ceil(pattern.filter((_, i) => i % 2 === 0).length) : 1;
+    iosTick();
+    for (let i = 1; i < n; i++) setTimeout(iosTick, i * 90); // รูปแบบสั่นหลายครั้ง (เช่น ท้ายหน้า) = แตะหลายที
   }
   let ac = null;
   function tone(freq, ms) { // เสียงบี๊บสั้น ๆ (ใช้บอกขอบจอ / พร้อมกด)

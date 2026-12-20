@@ -4,7 +4,7 @@
 
    วิธีใช้เมื่อเปิดโหมด
    • แตะหรือลากนิ้วเดียว → อ่านชื่อปุ่ม/หัวข้อ/ช่องกรอกใต้นิ้ว + กรอบไฮไลต์ + สั่นเบา ๆ (ยังไม่กด)
-   • ลากนิ้วเดียวขึ้น-ลง → ตัวอ่านเคลื่อนต่อเนื่องตามระยะที่นิ้วลาก ผ่านบล็อกข้อความทีละบล็อก
+   • ลากนิ้วเดียวขึ้น-ลง → กรอบเหลืองตามนิ้ว อ่านบล็อกที่อยู่ใต้นิ้ว ถ้านิ้วเข้าใกล้ขอบบน/ล่างของจอ หน้าจอจะเลื่อนตามนุ่ม ๆ
      ลากลง = ไปข้างหน้า, ลากขึ้น = ย้อนกลับ หน้าจอเลื่อนตามไปพร้อมกันแบบนุ่ม ๆ สัดส่วนตามนิ้ว (ไม่กระโดด/ไม่สวนทาง)
      ปิดได้ใน ตั้งค่า (smoothScrub)
    • ลากสองนิ้ว → เลื่อนหน้าจอ (หยุดอ่านเสียงชั่วคราวจนกว่าจะยกนิ้ว)
@@ -49,6 +49,8 @@
     scrubMaxSpanPx: 160,  // ระยะนิ้วสูงสุดที่ใช้กับบล็อกยาว ๆ (กันต้องลากนานเกินไป)
     scrubSmoothMs: 110,   // ความหน่วงนุ่มของการเลื่อนหน้า (มาก = นุ่มแต่ตามช้า, น้อย = ตามไว)
     scrubAnchor: 0.35,    // ค่อย ๆ ปรับให้บล็อกที่อ่านอยู่มาอยู่ตำแหน่งนี้ของจอ (0 = บนสุด, 1 = ล่างสุด)
+    scrubEdge: 0.22,      // โซนขอบบน/ล่างของจอ (สัดส่วนความสูง) ที่นิ้วเข้าไปแล้วหน้าจอจะเลื่อนตาม
+    scrubMaxSpeed: 420,   // ความเร็วเลื่อนหน้าสูงสุด (พิกเซล/วินาที) เมื่อนิ้วอยู่ชิดขอบจอ
     scrubReadMs: 150      // ลากเร็ว ๆ ให้รอให้ตัวอ่านหยุดก่อนค่อยพูด (กันเสียงรัว) กรอบไฮไลต์ยังเลื่อนทันที
   };
   let prefs = Object.assign({}, DEFAULTS);
@@ -483,30 +485,45 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     clearTimeout(s.t);
     s.t = setTimeout(() => { s.t = 0; speakBlock(c); }, s.vel > 1.4 ? prefs.scrubReadMs * 2 : prefs.scrubReadMs);
   }
-  function scrubRefDoc(s) { // ตำแหน่งจริงบนหน้าของเคอร์เซอร์ (ต่อเนื่อง ไม่เป็นขั้น)
-    const n = s.list.length;
-    let i = s.idx;
-    while (i < n - 1 && s.ref >= s.docTop[i + 1]) i++;
-    while (i > 0 && s.ref < s.docTop[i]) i--;
-    s.idx = i;
-    return s.ref; // ตำแหน่งบนหน้า = ตำแหน่งเริ่ม + ระยะที่นิ้วลากจริง (1:1)
+  /** บล็อกที่อยู่ใต้นิ้ว (ตามตำแหน่งบนหน้าจอตอนนี้) — ไม่มีก็เอาบล็อกที่ใกล้ที่สุด */
+  function scrubPick(s) {
+    const st = s.box ? getTop(s.box) : 0, off = s.boxTop - st, fy = s.y;
+    let best = s.idx, bd = Infinity, bh = Infinity;
+    for (let i = 0; i < s.list.length; i++) {
+      const t = s.docTop[i] + off, bt = s.docBot[i] + off;
+      const d = fy < t ? t - fy : fy > bt ? fy - bt : 0, h = bt - t;
+      if (d < bd || (d === bd && h < bh)) { bd = d; bh = h; best = i; }
+    }
+    return best;
   }
   function scrubFrame(now) {
     scrubRaf = 0;
     const s = scrubS;
     if (!s) return;
     const dt = Math.min(64, Math.max(1, now - s.lastF)); s.lastF = now;
-    const ref = scrubRefDoc(s);
-    if (s.idx !== s.shown) scrubChange(s);
-    let settled = true;
+    let moving = false;
     if (s.box) {
-      // จุดยึดคงที่ (ไม่ไหล) + ตั้งตำแหน่งตรง ๆ → หน้าจอเลื่อนไปพร้อมนิ้วพอดี ไม่กระโดด ไม่หน่วง
-      const max = Math.max(0, s.box.scrollHeight - s.h);
-      const T = Math.max(0, Math.min(max, ref - s.anchorY));
-      if (Math.abs(T - getTop(s.box)) > 0.2) setTop(s.box, T);
+      // กรอบเหลืองตามนิ้ว: หน้าจอเลื่อนเฉพาะตอนนิ้วเข้าใกล้ขอบบน/ล่าง ยิ่งใกล้ขอบยิ่งเลื่อนไว (ค่อย ๆ เร่ง/ค่อย ๆ ช้าลง)
+      const zone = Math.max(40, s.h * prefs.scrubEdge), fy = s.y - s.boxTop;
+      let target = 0;
+      if (s.active) {
+        if (fy > s.h - zone) target = prefs.scrubMaxSpeed * Math.pow(Math.min(1, (fy - (s.h - zone)) / zone), 1.5);
+        else if (fy < zone) target = -prefs.scrubMaxSpeed * Math.pow(Math.min(1, (zone - fy) / zone), 1.5);
+      }
+      s.sv += (target - s.sv) * (reduceMotion() ? 1 : 1 - Math.exp(-dt / 160));
+      if (Math.abs(s.sv) > 0.5) {
+        const max = Math.max(0, s.box.scrollHeight - s.h), cu = getTop(s.box);
+        const nx = Math.max(0, Math.min(max, cu + s.sv * dt / 1000));
+        if (nx === cu && target !== 0) { // สุดหน้าแล้ว
+          if (!s.edge) { s.edge = true; tone(220, 90); buzz(30); speakQueued(target > 0 ? 'ท้ายหน้าแล้ว' : 'ต้นหน้าแล้ว'); }
+          s.sv = 0;
+        } else { if (nx !== cu) { setTop(s.box, nx); s.edge = false; } moving = true; }
+      } else s.sv = 0;
     }
+    s.idx = scrubPick(s);
+    if (s.idx !== s.shown) scrubChange(s);
     refreshRing();
-    if (s.active || !settled) scrubRaf = requestAnimationFrame(scrubFrame);
+    if (s.active || moving) scrubRaf = requestAnimationFrame(scrubFrame);
     else if (ring) ring.classList.remove('scrub');
   }
   function startScrub(y) {
@@ -537,9 +554,10 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     let idx = 0; bd = Infinity;
     items.forEach((o, i) => { const d = dist(o.r); if (d < bd) { bd = d; idx = i; } });
     const now = performance.now();
+    const docBot = items.map((o) => o.r.bottom - boxTop + st);
     const s = {
-      list: items.map((o) => o.c), docTop, vpos, box, h, idx, shown: idx, v: vpos[idx], ref: docTop[idx], y, vel: 0,
-      lastT: now, lastF: now, anchorY: docTop[idx] - st, t: 0, edge: false, active: true
+      list: items.map((o) => o.c), docTop, docBot, box, h, boxTop, idx, shown: idx, y, vel: 0, sv: 0,
+      lastT: now, lastF: now, t: 0, edge: false, active: true
     };
     clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); dwellTimer = 0; armedEl = null;
     cancelAnimationFrame(rafId); rafId = 0;
@@ -559,13 +577,6 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     if (Math.abs(dy) < 1) return; // กันนิ้วสั่น
     const now = performance.now(), dt = Math.max(1, now - s.lastT);
     s.vel = s.vel * 0.7 + (Math.abs(dy) / dt) * 0.3; s.lastT = now; s.y = y;
-    const lo = s.docTop[0], hi = s.docTop[s.docTop.length - 1];
-    let v = s.ref + dy * prefs.scrubGain; // ตามระยะนิ้วจริง ไม่คูณความเร็ว
-    if (v > hi || v < lo) {
-      v = Math.max(lo, Math.min(hi, v));
-      if (!s.edge) { s.edge = true; tone(220, 90); buzz(30); speakQueued(dy > 0 ? 'ท้ายหน้าแล้ว' : 'ต้นหน้าแล้ว'); }
-    } else s.edge = false;
-    s.ref = v;
     if (!scrubRaf) scrubRaf = requestAnimationFrame(scrubFrame);
   }
   function stopScrub() { // ปิดโหมด/ถูกขัดจังหวะ: เลิกควบคุมการเลื่อนทั้งหมด คืนให้เบราว์เซอร์
@@ -725,7 +736,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
         ? 'แช่นิ้วค้างไว้จนรู้สึกสั่น แล้วยกนิ้วขึ้นเพื่อกด'
         : 'แตะสองครั้งเพื่อกด';
   }
-  const onMessage = () => 'เปิดโหมดสัมผัสเพื่ออ่านแล้ว ลากนิ้วบนหน้าจอเพื่อฟังชื่อปุ่ม และ' + howText() + (prefs.smoothScrub ? ' ลากนิ้วลงเพื่ออ่านบล็อกถัดไป ลากขึ้นเพื่อย้อนกลับ หน้าจอจะเลื่อนตามให้เอง หรือใช้สองนิ้วเลื่อนหน้าจอ' : ' ลากนิ้วขึ้นลงหรือสองนิ้วเพื่อเลื่อนหน้าจอได้ตามปกติ');
+  const onMessage = () => 'เปิดโหมดสัมผัสเพื่ออ่านแล้ว ลากนิ้วบนหน้าจอเพื่อฟังชื่อปุ่ม และ' + howText() + (prefs.smoothScrub ? ' กรอบเหลืองจะตามนิ้วไป ถ้าลากนิ้วไปใกล้ขอบบนหรือขอบล่างของจอ หน้าจอจะเลื่อนตามให้เอง หรือใช้สองนิ้วเลื่อนหน้าจอ' : ' ลากนิ้วขึ้นลงหรือสองนิ้วเพื่อเลื่อนหน้าจอได้ตามปกติ');
   const autoMessage = () => 'เปิดระบบลากนิ้วอ่านออกเสียงอัตโนมัติแล้ว ลากนิ้วเพื่อฟังชื่อปุ่ม และ' + howText();
 
   /** พูดต่อคิว ไม่ตัดเสียงอื่น (เช่น "เปลี่ยนเป็นโหมด ตาบอด แล้ว" ที่แอปพูดอยู่) */

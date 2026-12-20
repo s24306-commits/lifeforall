@@ -516,9 +516,10 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     const st = s.box ? getTop(s.box) : 0, off = s.boxTop - st, pad = 6;
     let best = -1, ba = Infinity;
     for (let i = 0; i < s.list.length; i++) {
-      const t = s.docTop[i] + off - pad, bt = s.docBot[i] + off + pad;
+      const fx = i >= s.nItems; // บล็อกที่ติดจอ (แถบเมนูล่าง/หัวเว็บ): ตำแหน่งบนจอคงที่ ไม่เลื่อนตามหน้า
+      const t = s.docTop[i] + (fx ? 0 : off) - pad, bt = s.docBot[i] + (fx ? 0 : off) + pad;
       if (s.y < t || s.y > bt || s.x < s.docL[i] - pad || s.x > s.docR[i] + pad) continue;
-      const area = (bt - t) * (s.docR[i] - s.docL[i] + pad * 2);
+      const area = (bt - t) * (s.docR[i] - s.docL[i] + pad * 2) * (fx ? 0.001 : 1); // ติดจอซ้อนอยู่ด้านบน → ให้สิทธิ์ก่อน
       if (area < ba) { ba = area; best = i; }
     }
     return best;
@@ -545,7 +546,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
       // กรอบเหลืองตามนิ้ว: หน้าจอเลื่อนเฉพาะตอนนิ้วเข้าใกล้ขอบบน/ล่าง ยิ่งใกล้ขอบยิ่งเลื่อนไว (ค่อย ๆ เร่ง/ค่อย ๆ ช้าลง)
       const zone = Math.max(40, s.h * prefs.scrubEdge), fy = s.y - s.boxTop;
       let target = 0;
-      if (s.active) {
+      if (s.active && scrubPick(s) < s.nItems) { // นิ้วอยู่บนแถบที่ติดจอ (เช่นเมนูล่าง) → ไม่เลื่อนหน้า
         if (fy > s.h - zone) target = prefs.scrubMaxSpeed * Math.pow(Math.min(1, (fy - (s.h - zone)) / zone), 1.5);
         else if (fy < zone) target = -prefs.scrubMaxSpeed * Math.pow(Math.min(1, (zone - fy) / zone), 1.5);
       }
@@ -604,9 +605,11 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     items.forEach((o, i) => { const d = dist(o.r); if (d < bd) { bd = d; idx = i; } });
     const now = performance.now();
     const docBot = items.map((o) => o.r.bottom - boxTop + st);
-    const docL = items.map((o) => o.r.left), docR = items.map((o) => o.r.right);
+    const fxItems = box ? info.filter((o) => o.fixed) : []; // แถบที่ติดจอ: อ่านได้ด้วยการลากนิ้วเหมือนกัน แต่ไม่เลื่อนหน้า
+    const docL = items.concat(fxItems).map((o) => o.r.left), docR = items.concat(fxItems).map((o) => o.r.right);
+    fxItems.forEach((o) => { docTop.push(o.r.top); docBot.push(o.r.bottom); });
     const s = {
-      list: items.map((o) => o.c), docTop, docBot, docL, docR, box, h, boxTop, idx, shown: idx, cur: idx, x, y, vel: 0, sv: 0, acc: 0,
+      list: items.concat(fxItems).map((o) => o.c), nItems: items.length, docTop, docBot, docL, docR, box, h, boxTop, idx, shown: idx, cur: idx, x, y, vel: 0, sv: 0, acc: 0,
       lastT: now, lastF: now, t: 0, edge: false, active: true
     };
     clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); dwellTimer = 0; armedEl = null;

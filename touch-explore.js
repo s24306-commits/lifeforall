@@ -544,11 +544,12 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     let moving = false;
     if (s.box) {
       // กรอบเหลืองตามนิ้ว: หน้าจอเลื่อนเฉพาะตอนนิ้วเข้าใกล้ขอบบน/ล่าง ยิ่งใกล้ขอบยิ่งเลื่อนไว (ค่อย ๆ เร่ง/ค่อย ๆ ช้าลง)
-      const zone = Math.max(40, s.h * prefs.scrubEdge), fy = s.y - s.boxTop;
+      // ขอบของ "พื้นที่ที่มองเห็นเนื้อหาจริง" = ไม่นับแถบที่ติดจอ (เมนูล่าง/หัวเว็บ) → ใกล้แถบล่างแล้วเลื่อนได้เต็มที่ ไม่ค้างอยู่ที่แถบ
+      const vt = s.visTop, vb = s.visBot, zone = Math.max(48, (vb - vt) * prefs.scrubEdge), fy = s.y;
       let target = 0;
-      if (s.active && scrubPick(s) < s.nItems) { // นิ้วอยู่บนแถบที่ติดจอ (เช่นเมนูล่าง) → ไม่เลื่อนหน้า
-        if (fy > s.h - zone) target = prefs.scrubMaxSpeed * Math.pow(Math.min(1, (fy - (s.h - zone)) / zone), 1.5);
-        else if (fy < zone) target = -prefs.scrubMaxSpeed * Math.pow(Math.min(1, (zone - fy) / zone), 1.5);
+      if (s.active && scrubPick(s) < s.nItems) { // นิ้วอยู่บนปุ่มของแถบที่ติดจอ → ไม่เลื่อนหน้า (อ่านปุ่มได้ตามปกติ)
+        if (fy > vb - zone) target = prefs.scrubMaxSpeed * Math.pow(Math.min(1, (fy - (vb - zone)) / zone), 1.5);
+        else if (fy < vt + zone) target = -prefs.scrubMaxSpeed * Math.pow(Math.min(1, (vt + zone - fy) / zone), 1.5);
       }
       s.sv += (target - s.sv) * (reduceMotion() ? 1 : 1 - Math.exp(-dt / 130));
       if (Math.abs(s.sv) > 0.5) {
@@ -608,8 +609,13 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     const fxItems = box ? info.filter((o) => o.fixed) : []; // แถบที่ติดจอ: อ่านได้ด้วยการลากนิ้วเหมือนกัน แต่ไม่เลื่อนหน้า
     const docL = items.concat(fxItems).map((o) => o.r.left), docR = items.concat(fxItems).map((o) => o.r.right);
     fxItems.forEach((o) => { docTop.push(o.r.top); docBot.push(o.r.bottom); });
+    let visTop = boxTop, visBot = boxTop + h; // ตัดส่วนที่แถบติดจอบังออก
+    fxItems.forEach((o) => {
+      if (o.r.top > (boxTop + h / 2)) visBot = Math.min(visBot, Math.max(boxTop + h / 2, o.r.top - 4));
+      else if (o.r.bottom < (boxTop + h / 2)) visTop = Math.max(visTop, Math.min(boxTop + h / 2, o.r.bottom + 4));
+    });
     const s = {
-      list: items.concat(fxItems).map((o) => o.c), nItems: items.length, docTop, docBot, docL, docR, box, h, boxTop, idx, shown: idx, cur: idx, x, y, vel: 0, sv: 0, acc: 0,
+      visTop, visBot, list: items.concat(fxItems).map((o) => o.c), nItems: items.length, docTop, docBot, docL, docR, box, h, boxTop, idx, shown: idx, cur: idx, x, y, vel: 0, sv: 0, acc: 0,
       lastT: now, lastF: now, t: 0, edge: false, active: true
     };
     clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); dwellTimer = 0; armedEl = null;

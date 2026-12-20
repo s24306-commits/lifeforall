@@ -828,25 +828,29 @@ body.ui-mode-deaf .swal2-toast { border: 3px solid var(--lfa-purple) !important;
 @keyframes vflash { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opacity .3s; }
 
+/* ---------- การ์ดทักทายแบบกะทัดรัด ---------- */
+.home-hero { padding: 1rem 1.1rem; gap: .75rem; border-radius: 22px; }
+.home-hero-text { flex: 1 1 220px; }
+.home-hero .home-date { font-size: .8rem; margin-bottom: .1rem !important; }
+.home-hero h1 { font-size: clamp(1.15rem, 2.2vw, 1.5rem); margin-bottom: .1rem !important; }
+.home-hero .opacity-90 { font-size: .9rem; margin-bottom: .6rem !important; }
+.home-hero .btn-a11y { min-height: 38px; padding: .15rem .7rem; font-size: .85rem; }
+.hero-voice { flex-direction: row; min-width: 0; padding: .45rem .9rem .45rem .5rem; gap: .5rem; border-radius: 18px; font-size: 1rem; }
+.hero-voice-circle { width: 40px; height: 40px; font-size: 1.2rem; }
+@media (max-width: 575.98px) {
+  .home-hero { padding: .85rem .9rem; }
+  .home-hero-text { flex-basis: 100%; }
+  .hero-voice { width: 100%; justify-content: center; min-height: 48px; padding: .35rem 1rem .35rem .45rem; }
+  .hero-voice-circle { width: 36px; height: 36px; font-size: 1.1rem; }
+  .home-hero .d-flex.flex-wrap.gap-2 { flex-wrap: nowrap !important; gap: .4rem !important; }
+  .home-hero .btn-a11y { flex: 1; padding: .15rem .4rem; font-size: .8rem; white-space: nowrap; }
+}
+
 /* ---------- Print ---------- */
 @media print {
   .topbar, .sidebar, .bottom-nav, .sos-fab, .a11y-toolbar, .btn { display: none !important; }
   .main-content { margin: 0 !important; padding: 0 !important; }
   body { background: #fff; color: #000; }
-}
-    
-/* ลดขนาดข้อความทักทายให้อยู่บรรทัดเดียว */
-#home h1,
-#home h2,
-.greeting,
-.home-greeting,
-.hero-greeting,
-.welcome-title {
-  font-size: clamp(1rem, 5.4vw, 1.2rem) !important;
-  line-height: 1.35 !important;
-  white-space: nowrap !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 </style>
 
@@ -1100,16 +1104,26 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
             <span class="sos-dot" aria-hidden="true">SOS</span>
             <span>เหตุฉุกเฉิน โทรได้ทันทีโดยไม่ต้องเข้าสู่ระบบ <a href="tel:1669">โทร 1669</a> · ตำรวจ <a href="tel:191">191</a></span>
           </div>
-          <section class="auth-modes mt-3" aria-labelledby="authModesTitle" hidden>
+          <section class="auth-modes mt-3" aria-labelledby="authModesTitle">
             <h2 class="h5 fw-bold mb-2" id="authModesTitle">ปรับหน้าจอให้เหมาะกับฉัน</h2>
             <div class="mode-chips mode-chips-sm" id="authModes" data-mode-chips="1" role="group" aria-labelledby="authModesTitle"></div>
           </section>
+          <section class="auth-contact card-lfa mt-3" aria-labelledby="authContactTitle">
+            <h2 class="h5 fw-bold mb-2" id="authContactTitle">ติดต่อเรา</h2>
+            <div class="auth-contact-list">
+              <a class="auth-contact-btn" href="tel:0924388979"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span>โทร 092-438-8979</span></a>
+              <a class="auth-contact-btn" href="https://www.facebook.com/share/1CvfgYLYxs/" target="_blank" rel="noopener"><i class="bi bi-facebook" aria-hidden="true"></i><span>Facebook เพจ LIFE FOR ALL</span></a>
+              <a class="auth-contact-btn" href="https://line.me/ti/p/3Hr8zFA_K9" target="_blank" rel="noopener"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i><span>LINE: แอดเพื่อนเพื่อแชต</span></a>
+            </div>
+          </section>
+          <style>
+            .auth-contact{padding:1.1rem}
+            .auth-contact-list{display:flex;flex-direction:column;gap:.6rem}
+            .auth-contact-btn{display:flex;align-items:center;gap:.7rem;min-height:52px;padding:.6rem .9rem;border:2px solid currentColor;border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:600;text-align:left;text-decoration:none;width:100%;box-sizing:border-box;cursor:pointer}
+            .auth-contact-btn:hover,.auth-contact-btn:focus-visible{background:rgba(127,127,127,.15);color:inherit}
+            .auth-contact-btn i{font-size:1.3rem}
+          </style>
           <p class="text-center small text-muted-lfa mt-3 mb-0" id="appVersion"></p>
-          <p class="text-center small text-muted-lfa mt-1 mb-0">โรงเรียนสตรีประเสริฐศิลป์</p>
-          <p class="text-center small text-muted-lfa mt-1 mb-0">ติดต่อผู้จัดทำ</p>
-          <p class="text-center small text-muted-lfa mt-1 mb-0">
-            <a href="tel:0829686244">082-968-6244</a> · <a href="tel:0912227068">091-222-7068</a> · <a href="tel:0924388979">092-438-8979</a>
-          </p>
         </div>
       </div>
     </div>
@@ -1209,7 +1223,6 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
     <li><button type="button" class="nav-btn" data-view="notifications"><i class="bi bi-bell" aria-hidden="true"></i>การแจ้งเตือน</button></li>
     <li><button type="button" class="nav-btn" data-view="settings"><i class="bi bi-gear" aria-hidden="true"></i>ตั้งค่าของฉัน</button></li>
     <li id="navAdminGroup" hidden><button type="button" class="nav-btn" data-view="admin"><i class="bi bi-shield-lock" aria-hidden="true"></i>ผู้ดูแลระบบ</button></li>
-    <li><button type="button" class="nav-btn" id="devInfoBtn" aria-haspopup="dialog"><i class="bi bi-code-slash" aria-hidden="true"></i>ผู้พัฒนาเว็บ</button></li>
     <li class="mt-2"><button type="button" class="nav-btn" id="logoutBtn"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>ออกจากระบบ</button></li>
   </ul>
   <p class="small text-muted-lfa px-3 mt-3 mb-0">คีย์ลัด: Alt+V สั่งด้วยเสียง · Alt+H หน้าแรก · Alt+S SOS · Alt+R อ่านหน้า · Esc หยุดเสียง</p>
@@ -1222,12 +1235,12 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   <section class="view" id="view-home" data-title="หน้าแรก" aria-labelledby="homeTitle">
     <div class="welcome-banner home-hero mb-4">
       <div class="home-hero-text">
-        <p class="mb-1 opacity-75" id="homeDate"></p>
+        <p class="mb-1 opacity-75 home-date" id="homeDate"></p>
         <h1 class="fw-bold mb-1" id="homeTitle"><span id="homeGreeting">สวัสดี</span></h1>
         <p class="mb-3 opacity-90">วันนี้ให้ LIFE FOR ALL ช่วยอะไรดี</p>
         <div class="d-flex flex-wrap gap-2">
-          <button type="button" class="btn btn-a11y" id="homeSpeakToday"><i class="bi bi-volume-up me-1" aria-hidden="true"></i>อ่านสรุปวันนี้</button>
-          <button type="button" class="btn btn-a11y" data-view="communication"><i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>แปลงเสียงเป็นข้อความ</button>
+          <button type="button" class="btn btn-a11y" id="homeSpeakToday"><i class="bi bi-volume-up me-1" aria-hidden="true"></i>อ่านสรุป</button>
+          <button type="button" class="btn btn-a11y" data-view="communication"><i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>เสียง→ข้อความ</button>
         </div>
       </div>
       <button type="button" class="hero-voice" id="homeVoiceBtn" aria-pressed="false" aria-describedby="homeVoiceHint">
@@ -2556,23 +2569,6 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
             <h2 class="card-lfa-title"><i class="bi bi-clock-history" aria-hidden="true"></i>ประวัติการใช้งานบัญชี</h2>
             <ul class="list-lfa" id="myActivity"></ul>
           </div>
-          <div class="card-lfa mt-3" id="devContact">
-            <h2 class="card-lfa-title"><i class="bi bi-people" aria-hidden="true"></i>ติดต่อผู้จัดทำ</h2>
-            <p class="mb-2">พบปัญหาการใช้งานหรือมีข้อเสนอแนะ ติดต่อผู้จัดทำได้ที่นี่ (โรงเรียนสตรีประเสริฐศิลป์)</p>
-            <div class="dev-contact-list">
-              <a class="dev-contact-btn" href="tel:0829686244"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span>โทร 082-968-6244</span></a>
-              <a class="dev-contact-btn" href="tel:0912227068"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span>โทร 091-222-7068</span></a>
-              <a class="dev-contact-btn" href="tel:0924388979"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span>โทร 092-438-8979</span></a>
-              <a class="dev-contact-btn" href="https://line.me/ti/p/3Hr8zFA_K9" target="_blank" rel="noopener"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i><span>LINE: แอดเพื่อนเพื่อแชต</span></a>
-              <a class="dev-contact-btn" href="https://www.facebook.com/share/1CvfgYLYxs/" target="_blank" rel="noopener"><i class="bi bi-facebook" aria-hidden="true"></i><span>Facebook เพจผู้จัดทำ</span></a>
-            </div>
-            <style>
-              .dev-contact-list{display:flex;flex-direction:column;gap:.6rem}
-              .dev-contact-btn{display:flex;align-items:center;gap:.7rem;min-height:52px;padding:.6rem .9rem;border:2px solid currentColor;border-radius:12px;background:transparent;color:inherit;font-weight:600;text-decoration:none;box-sizing:border-box;width:100%}
-              .dev-contact-btn:hover,.dev-contact-btn:focus-visible{background:rgba(127,127,127,.15);color:inherit}
-              .dev-contact-btn i{font-size:1.3rem}
-            </style>
-          </div>
         </div>
       </div>
     </div>
@@ -3687,7 +3683,6 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
     $('#authScreen').hidden = false;
     $('#loginSection').hidden = section === 'register';
     $('#registerSection').hidden = section !== 'register';
-    const am = document.querySelector('.auth-modes'); if (am) am.hidden = section !== 'register'; // ปรับหน้าจอ: แสดงเฉพาะหน้าสมัครสมาชิก
     const f = section === 'register' ? $('#regFullName') : $('#loginEmail');
     const sec = section === 'register' ? $('#registerSection') : $('#loginSection');
     // ย้ายโฟกัสเฉพาะเมื่อผู้ใช้ยังไม่ได้เริ่มกรอกในฟอร์มนี้ (กันข้อความไปลงผิดช่อง)
@@ -5006,7 +5001,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
         <a class="btn btn-lfa-outline" href="${esc(res.googleMapsUrl)}" target="_blank" rel="noopener"><i class="bi bi-compass me-1" aria-hidden="true"></i>นำทางด้วย Google Maps</a>
       </div>`;
     $('#navArStart').onclick = () => {
-    if (window.LFA_AR) (window.lfaLookAround ? window.lfaLookAround(window.lfaNavDest) : window.LFA_AR.start(window.lfaNavDest));
+      if (window.LFA_AR) window.LFA_AR.start(window.lfaNavDest);
       else showError(new Error('โมดูลนำทางด้วยกล้องยังโหลดไม่เสร็จ ลองใหม่อีกครั้ง'));
     };
     $('#navRouteSpeak').onclick = () => TTS.speak('ระยะทาง ' + res.distance + ' ใช้เวลา ' + res.duration + '. ' +
@@ -7443,7 +7438,7 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
 </script>
 
   <script src="./super-admin-runtime.js"></script>
-  <script src="./ar-nav.js"></script><script src="./look-around.js"></script>
+  <script src="./ar-nav.js"></script>
   <script src="buttonvoice.js?v=2"></script>
 <script>
 /* ===== เตือนสิ่งกีดขวาง/บันได/ประตู ด้วย AI ระหว่างนำทางด้วยกล้อง ===== */
@@ -7580,36 +7575,6 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
     else if (!ov && cur) end();
   }, 1000);
 })();
-</script>
-<!-- ผู้พัฒนาเว็บ -->
-<dialog id="devDialog" aria-labelledby="devDialogTitle">
-  <h2 id="devDialogTitle">ผู้พัฒนาเว็บ</h2>
-  <p>LIFE FOR ALL<br>โรงเรียนสตรีประเสริฐศิลป์</p>
-  <div class="dev-list">
-    <a href="https://www.facebook.com/share/1E5j2Qqxfj/" target="_blank" rel="noopener"><i class="bi bi-facebook" aria-hidden="true"></i><span>Facebook ผู้พัฒนา</span></a>
-    <a href="https://line.me/ti/p/3Hr8zFA_K9" target="_blank" rel="noopener"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i><span>LINE ผู้พัฒนา</span></a>
-    <a href="tel:0829686244"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span>โทร 082-968-6244</span></a>
-    <a href="tel:0912227068"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span>โทร 091-222-7068</span></a>
-    <a href="tel:0924388979"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span>โทร 092-438-8979</span></a>
-  </div>
-  <button type="button" id="devDialogClose">ปิด</button>
-</dialog>
-<style>
-  #devDialog{position:fixed;inset:0;margin:auto;height:fit-content;box-sizing:border-box;width:min(92vw,420px);max-height:90vh;overflow:auto;padding:1.25rem;border:2px solid #5b21b6;border-radius:16px;background:#fff;color:#1e1b3a}
-  #devDialog::backdrop{background:rgba(0,0,0,.55)}
-  #devDialog h2{font-size:1.25rem;font-weight:700;margin:0 0 .5rem}
-  #devDialog p{margin:0 0 .9rem}
-  #devDialog .dev-list{display:flex;flex-direction:column;gap:.6rem}
-  #devDialog .dev-list a{display:flex;align-items:center;gap:.7rem;min-height:52px;padding:.6rem .9rem;border:2px solid #5b21b6;border-radius:12px;color:inherit;font-weight:600;text-decoration:none;box-sizing:border-box}
-  #devDialog .dev-list a:hover,#devDialog .dev-list a:focus-visible{background:#ede9fe}
-  #devDialog .dev-list i{font-size:1.3rem;color:#5b21b6}
-  #devDialog #devDialogClose{margin-top:1rem;width:100%;min-height:48px;border:0;border-radius:12px;background:#5b21b6;color:#fff;font:inherit;font-weight:700;cursor:pointer}
-</style>
-<script>
-(function(){var d=document.getElementById('devDialog'),o=document.getElementById('devInfoBtn'),c=document.getElementById('devDialogClose');if(!d||!o)return;
-o.addEventListener('click',function(){if(d.showModal)d.showModal();else d.setAttribute('open','');});
-c.addEventListener('click',function(){d.close?d.close():d.removeAttribute('open');o.focus();});
-d.addEventListener('click',function(e){if(e.target===d)d.close();});})();
 </script>
 <script src="pwa.js"></script>
 </body>

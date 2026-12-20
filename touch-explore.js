@@ -315,7 +315,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
   /** ประมวลผลตำแหน่งนิ้ว */
   function point(x, y, immediate) {
     if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) { // ลากออกนอกขอบจอ
-      if (!edgeOut) { edgeOut = true; tone(220, 80); buzz(10); }
+      if (!edgeOut) { edgeOut = true; tone(220, 80); buzz(20); }
       if (cur) setCur(null);
       return;
     }
@@ -481,7 +481,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     const c = s.list[s.idx];
     s.shown = s.idx;
     scrubShow(c);
-    buzz(10);
+    buzz(22); // เปลี่ยนบล็อก: สั่นชัดขึ้น (10ms เดิมบางเครื่องแทบไม่รู้สึก)
     clearTimeout(s.t);
     s.t = setTimeout(() => { s.t = 0; speakBlock(c); }, s.vel > 1.4 ? prefs.scrubReadMs * 2 : prefs.scrubReadMs);
   }
@@ -517,7 +517,13 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
         if (nx === cu && target !== 0) { // สุดหน้าแล้ว
           if (!s.edge) { s.edge = true; tone(220, 90); buzz(30); speakQueued(target > 0 ? 'ท้ายหน้าแล้ว' : 'ต้นหน้าแล้ว'); }
           s.sv = 0;
-        } else { if (nx !== cu) { setTop(s.box, nx); s.edge = false; } moving = true; }
+        } else { if (nx !== cu) {
+            setTop(s.box, nx); s.edge = false;
+            s.acc += Math.abs(nx - cu); // หน้าจอกำลังเลื่อน: สั่นเบา ๆ เป็นจังหวะทุก ๆ ~70px
+            if (s.acc >= 70) { s.acc = 0; buzz(14); }
+          }
+          moving = true;
+        }
       } else s.sv = 0;
     }
     s.idx = scrubPick(s);
@@ -556,7 +562,7 @@ html.lfa-te-on input,html.lfa-te-on textarea{-webkit-user-select:text;user-selec
     const now = performance.now();
     const docBot = items.map((o) => o.r.bottom - boxTop + st);
     const s = {
-      list: items.map((o) => o.c), docTop, docBot, box, h, boxTop, idx, shown: idx, y, vel: 0, sv: 0,
+      list: items.map((o) => o.c), docTop, docBot, box, h, boxTop, idx, shown: idx, y, vel: 0, sv: 0, acc: 0,
       lastT: now, lastF: now, t: 0, edge: false, active: true
     };
     clearTimeout(pending); pending = 0; clearTimeout(dwellTimer); dwellTimer = 0; armedEl = null;

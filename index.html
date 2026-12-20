@@ -834,6 +834,20 @@ body.reduce-motion .visual-flash { animation: none; opacity: 1; transition: opac
   .main-content { margin: 0 !important; padding: 0 !important; }
   body { background: #fff; color: #000; }
 }
+    
+/* ลดขนาดข้อความทักทายให้อยู่บรรทัดเดียว */
+#home h1,
+#home h2,
+.greeting,
+.home-greeting,
+.hero-greeting,
+.welcome-title {
+  font-size: clamp(1rem, 5.4vw, 1.2rem) !important;
+  line-height: 1.35 !important;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 </style>
 
 </head>

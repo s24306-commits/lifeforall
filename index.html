@@ -1117,26 +1117,8 @@ body.ui-mode-blind #view-vision #visionCameraBox { position: absolute; width: 1p
             <span class="sos-dot" aria-hidden="true">SOS</span>
             <span>เหตุฉุกเฉิน โทรได้ทันทีโดยไม่ต้องเข้าสู่ระบบ <a href="tel:1669">โทร 1669</a> · ตำรวจ <a href="tel:191">191</a></span>
           </div>
-          <section class="auth-modes mt-3" aria-labelledby="authModesTitle">
-            <h2 class="h5 fw-bold mb-2" id="authModesTitle">ปรับหน้าจอให้เหมาะกับฉัน</h2>
-            <div class="mode-chips mode-chips-sm" id="authModes" data-mode-chips="1" role="group" aria-labelledby="authModesTitle"></div>
-          </section>
-          <section class="auth-contact card-lfa mt-3" aria-labelledby="authContactTitle">
-            <h2 class="h5 fw-bold mb-2" id="authContactTitle">ติดต่อเรา</h2>
-            <div class="auth-contact-list">
-              <a class="auth-contact-btn" href="tel:0924388979"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span>โทร 092-438-8979</span></a>
-              <a class="auth-contact-btn" href="https://www.facebook.com/share/1CvfgYLYxs/" target="_blank" rel="noopener"><i class="bi bi-facebook" aria-hidden="true"></i><span>Facebook เพจ LIFE FOR ALL</span></a>
-              <a class="auth-contact-btn" href="https://line.me/ti/p/3Hr8zFA_K9" target="_blank" rel="noopener"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i><span>LINE: แอดเพื่อนเพื่อแชต</span></a>
-            </div>
-          </section>
-          <style>
-            .auth-contact{padding:1.1rem}
-            .auth-contact-list{display:flex;flex-direction:column;gap:.6rem}
-            .auth-contact-btn{display:flex;align-items:center;gap:.7rem;min-height:52px;padding:.6rem .9rem;border:2px solid currentColor;border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:600;text-align:left;text-decoration:none;width:100%;box-sizing:border-box;cursor:pointer}
-            .auth-contact-btn:hover,.auth-contact-btn:focus-visible{background:rgba(127,127,127,.15);color:inherit}
-            .auth-contact-btn i{font-size:1.3rem}
-          </style>
           <p class="text-center small text-muted-lfa mt-3 mb-0" id="appVersion"></p>
+          <p class="text-center small text-muted-lfa mt-1 mb-0" id="authDevPhones">ติดต่อผู้จัดทำ: <a href="tel:0829686244" style="color:inherit">082-968-6244</a> · <a href="tel:0912227068" style="color:inherit">091-222-7068</a> · <a href="tel:0924388979" style="color:inherit">092-438-8979</a></p>
         </div>
       </div>
     </div>
@@ -7178,9 +7160,9 @@ body.ui-mode-blind #view-vision #visionCameraBox { position: absolute; width: 1p
 
     // ข้อความท้ายเมนู / ติดต่อ
     let foot = $('#siteFooterInfo');
-    const footTxt = [s.footerText, s.supportPhone ? 'โทร ' + s.supportPhone : '', s.supportEmail].filter(Boolean).join(' · ');
+    const footTxt = [[s.footerText, s.supportEmail].filter(Boolean).join(' · '), 'ติดต่อผู้จัดทำ: 082-968-6244 · 091-222-7068 · 092-438-8979'].filter(Boolean).join('\n');
     if (footTxt) {
-      if (!foot) { foot = document.createElement('p'); foot.id = 'siteFooterInfo'; foot.className = 'small text-muted-lfa px-3 mt-2 mb-0'; const sb = $('#sidebar'); if (sb) sb.appendChild(foot); }
+      if (!foot) { foot = document.createElement('p'); foot.id = 'siteFooterInfo'; foot.className = 'small text-muted-lfa px-3 mt-2 mb-0'; foot.style.whiteSpace = 'pre-line'; const sb = $('#sidebar'); if (sb) sb.appendChild(foot); }
       foot.textContent = footTxt;
     } else if (foot) foot.remove();
 
@@ -7521,7 +7503,7 @@ body.ui-mode-blind #view-vision #visionCameraBox { position: absolute; width: 1p
   <script src="./super-admin-runtime.js"></script>
   <script src="./ar-nav.js"></script>
   <script src="buttonvoice.js?v=3"></script>
-  <script src="touch-explore.js?v=13"></script>
+  <script src="touch-explore.js?v=11"></script>
 <script>
 /* ===== เตือนสิ่งกีดขวาง/บันได/ประตู ด้วย AI ระหว่างนำทางด้วยกล้อง ===== */
 (function () {

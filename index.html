@@ -851,6 +851,8 @@ body.ui-mode-blind #view-vision .row > .col-lg-6:first-child > .card-lfa { displ
 body.ui-mode-blind #view-vision #liveBox { order: -3; margin-top: 0 !important; }
 body.ui-mode-blind #view-vision #talkBox { order: -2; }
 body.ui-mode-blind #view-vision #liveBox, body.ui-mode-blind #view-vision #talkBox { margin-bottom: 1.5rem; }
+/* โหมดตาบอด: ซ่อนหัวข้อ 1 และปุ่มเลือกโหมดวิเคราะห์ (ค่าเริ่มต้น "ข้างหน้ามีอะไร" ยังใช้งานอยู่) */
+body.ui-mode-blind #view-vision .card-lfa > h2.card-lfa-title:first-of-type, body.ui-mode-blind #view-vision #visionModes { display: none !important; }
 
 /* ---------- Print ---------- */
 @media print {

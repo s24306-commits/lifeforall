@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สแกนสินค้า - LIFE FOR ALL</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:520px;margin:auto;padding:16px;font-size:1.15rem;line-height:1.6}
+  button,input{font:inherit;width:100%;box-sizing:border-box;padding:14px;margin:6px 0;border-radius:10px;border:2px solid #5b21b6}
+  button{background:#5b21b6;color:#fff}
+  :focus-visible{outline:4px solid #f59e0b}
+  dt{font-weight:700;margin-top:10px} dd{margin:0}
+</style>
+</head>
+<body>
+<h1>สแกนสินค้า</h1>
+<button id="start">เปิดกล้องสแกน</button>
+<button id="stop" hidden>ปิดกล้อง</button>
+<div id="reader"></div>
+<label for="code">หรือพิมพ์เลขใต้บาร์โค้ด</label>
+<input id="code" inputmode="numeric">
+<button id="search">ค้นหา</button>
+<p id="status" role="status"></p>
+<dl id="result"></dl>
+<button id="speakBtn" hidden>อ่านอีกครั้ง</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+// ใส่ URL ของ Apps Script (ลงท้าย /exec) ถ้ายังไม่มี ปล่อยว่างไว้ได้
+const GAS_URL = '';
+const $ = id => document.getElementById(id);
+let scanner = null, lastText = '';
+
+function speak(text) {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'th-TH';
+  speechSynthesis.speak(u);
+}
+function say(text) { $('status').textContent = text; speak(text); }
+
+async function stopScan() {
+  if (!scanner) return;
+  const s = scanner; scanner = null;
+  try { await s.stop(); s.clear(); } catch (e) {}
+  $('stop').hidden = true; $('start').hidden = false;
+}
+
+$('start').onclick = async () => {
+  if (scanner) return;
+  say('กำลังเปิดกล้อง หันบาร์โค้ดเข้าหากล้อง');
+  $('start').hidden = true; $('stop').hidden = false;
+  scanner = new Html5Qrcode('reader');
+  try {
+    await scanner.start({ facingMode: 'environment' }, { fps: 10 }, async text => {
+      if (!scanner) return;
+      if (navigator.vibrate) navigator.vibrate(200);
+      await stopScan();
+      lookup(text);
+    });
+  } catch (e) {
+    scanner = null; $('stop').hidden = true; $('start').hidden = false;
+    say('เปิดกล้องไม่ได้ กรุณาอนุญาตใช้กล้อง หรือพิมพ์เลขบาร์โค้ดแทน');
+  }
+};
+$('stop').onclick = stopScan;
+$('search').onclick = () => lookup($('code').value);
+$('speakBtn').onclick = () => speak(lastText);
+
+async function fromGas(code) {
+  if (!GAS_URL) return null;
+  try {
+    const r = await fetch(GAS_URL + '?action=barcode&code=' + code);
+    const d = await r.json();
+    return d.found ? d.product : null;
+  } catch (e) { return null; }
+}
+
+async function fromOpenFoodFacts(code) {
+  const fields = 'product_name,product_name_th,quantity,ingredients_text,ingredients_text_th,allergens_tags,nutriments';
+  const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${fields}`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('network');
+  const d = await r.json();
+  if (d.status !== 1) return null;
+  const p = d.product, n = p.nutriments || {};
+  const names = { milk:'นม', eggs:'ไข่', peanuts:'ถั่วลิสง', soybeans:'ถั่วเหลือง', gluten:'กลูเตน', fish:'ปลา', crustaceans:'กุ้ง ปู', nuts:'ถั่วเปลือกแข็ง', 'sesame-seeds':'งา', molluscs:'หอย' };
+  return {
+    name: p.product_name_th || p.product_name,
+    size: p.quantity,
+    ingredients: p.ingredients_text_th || p.ingredients_text,
+    allergens: (p.allergens_tags || []).map(t => { const k = t.split(':').pop(); return names[k] || k; }).join(', '),
+    sugar: n.sugars_100g != null ? n.sugars_100g + ' กรัม' : '',
+    sodium: n.sodium_100g != null ? Math.round(n.sodium_100g * 1000) + ' มิลลิกรัม' : ''
+  };
+}
+
+async function lookup(raw) {
+  const code = String(raw).trim();
+  $('result').replaceChildren(); $('speakBtn').hidden = true;
+  if (!/^\d{8,14}$/.test(code)) return say('รหัสนี้ไม่ใช่บาร์โค้ดสินค้า กรุณาสแกนแท่งบาร์โค้ด');
+  say('กำลังค้นหา');
+  try {
+    const p = await fromGas(code) || await fromOpenFoodFacts(code);
+    if (!p) return say('ไม่พบข้อมูลสินค้า กรุณาถ่ายฉลากให้ AI อ่านแทน');
+    const rows = [['ชื่อสินค้า',p.name],['ขนาด',p.size],['สารก่อภูมิแพ้',p.allergens],
+      ['น้ำตาลต่อ 100 กรัมหรือมิลลิลิตร',p.sugar],['โซเดียมต่อ 100 กรัมหรือมิลลิลิตร',p.sodium],['ส่วนผสม',p.ingredients]];
+    lastText = '';
+    rows.forEach(([label, value], i) => {
+      const v = String(value || 'ไม่มีข้อมูล');
+      const dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = v;
+      $('result').append(dt, dd);
+      if (i < 5) lastText += label + ' ' + v + '. ';
+    });
+    lastText += 'โปรดตรวจฉลากจริงอีกครั้ง';
+    $('status').textContent = 'พบสินค้าแล้ว โปรดตรวจฉลากจริงอีกครั้ง';
+    $('speakBtn').hidden = false;
+    speak(lastText);
+  } catch (e) {
+    say('ค้นหาไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่');
+  }
+}
+</script>
+</body>
+</html>

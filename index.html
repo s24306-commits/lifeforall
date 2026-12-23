@@ -2558,6 +2558,15 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
         <fieldset class="mb-3"><legend class="form-label fs-6 fw-semibold">ความต้องการความช่วยเหลือ</legend><div id="profNeeds" class="chip-grid chip-grid-sm" role="group" aria-label="ความต้องการความช่วยเหลือ"></div></fieldset>
         <button type="submit" class="btn btn-lfa"><i class="bi bi-save me-1" aria-hidden="true"></i>บันทึกโปรไฟล์</button>
       </form>
+      <form id="allergyForm" class="card-lfa mt-3" novalidate>
+        <h2 class="card-lfa-title"><i class="bi bi-heart-pulse" aria-hidden="true"></i>อาการแพ้</h2>
+        <div class="mb-2"><label class="form-label" for="alDrug">แพ้ยา</label><textarea class="form-control" id="alDrug" name="drug" maxlength="500" placeholder="เช่น เพนิซิลลิน (ผื่นขึ้น หายใจลำบาก)"></textarea></div>
+        <div class="mb-2"><label class="form-label" for="alFood">แพ้อาหาร</label><textarea class="form-control" id="alFood" name="food" maxlength="500" placeholder="เช่น กุ้ง ถั่วลิสง นมวัว"></textarea></div>
+        <div class="mb-2"><label class="form-label" for="alOther">แพ้อื่น ๆ</label><textarea class="form-control" id="alOther" name="other" maxlength="500" placeholder="เช่น ฝุ่น ยางลาเท็กซ์ แมลงต่อย"></textarea></div>
+        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="alConsent" name="consent"><label class="form-check-label" for="alConsent">ยินยอมให้เก็บข้อมูลสุขภาพนี้ และส่งให้ผู้ติดต่อฉุกเฉินเมื่อกด SOS</label></div>
+        <p class="form-text">ต้องการลบ ให้เว้นว่างทุกช่องแล้วกดบันทึก</p>
+        <button type="submit" class="btn btn-lfa" id="alSave" disabled><i class="bi bi-save me-1" aria-hidden="true"></i>บันทึกอาการแพ้</button>
+      </form>
     </div>
 
     <div data-tab-panel="set:security" role="tabpanel" hidden>
@@ -2754,6 +2763,7 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
           <h3 class="h5 fw-bold">1. ข้อมูลที่เก็บ</h3>
           <ul>
             <li>ข้อมูลบัญชี: ชื่อ อีเมล เบอร์โทรศัพท์ (ถ้าระบุ) และรหัสผ่านที่เข้ารหัสแล้ว (ระบบไม่เก็บรหัสผ่านจริง)</li>
+            <li>ข้อมูลอาการแพ้ (ข้อมูลสุขภาพ) เฉพาะเมื่อคุณกรอกและยินยอม และจะส่งให้ผู้ติดต่อฉุกเฉินทางอีเมลเมื่อคุณกด SOS</li>
             <li>ประเภทผู้ใช้งานและความต้องการช่วยเหลือที่คุณเลือก เพื่อปรับการแสดงผลให้เหมาะสม</li>
             <li>ข้อมูลที่คุณบันทึกเอง เช่น ผู้ติดต่อฉุกเฉิน การเตือนยา รายการซื้อของ รายรับรายจ่าย บทสนทนา</li>
             <li>ผลการวิเคราะห์ของ AI (ข้อความ) — <b>ไม่เก็บรูปภาพ</b> เว้นแต่คุณเปิด "เก็บภาพที่วิเคราะห์" เอง</li>
@@ -4076,6 +4086,18 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
     $('#profEmail').value = u.email;
     renderChips($('#profTypes'), CFG.disabilityTypes || [], 'disabilityTypes', u.disabilityTypes);
     renderChips($('#profNeeds'), CFG.assistanceNeeds || [], 'assistanceNeeds', u.assistanceNeeds);
+    loadAllergies();
+  }
+
+  async function loadAllergies() {
+    const f = $('#allergyForm');
+    f.reset();
+    $('#alSave').disabled = true; // กันบันทึกฟอร์มว่างทับข้อมูลเดิมก่อนโหลดเสร็จ
+    const r = await call('health.getAllergies', {}, { silent: true });
+    if (!r) return;
+    $('#alDrug').value = r.drug; $('#alFood').value = r.food; $('#alOther').value = r.other;
+    $('#alConsent').checked = r.consent;
+    $('#alSave').disabled = false;
   }
 
   /** แสดง/ซ่อนตัวเลือกเสียง Gemini ตามที่เลือก และบอกตรง ๆ ถ้าระบบยังไม่พร้อม */
@@ -4134,6 +4156,13 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
       if (!d.disabilityTypes || !d.disabilityTypes.length) return showError(new Error('กรุณาเลือกประเภทผู้ใช้งานอย่างน้อย 1 ประเภท'));
       const r = await call('auth.updateProfile', d, { loading: 'กำลังบันทึก...' });
       if (r) { State.user = r.user; renderUserInfo(); toast('บันทึกโปรไฟล์เรียบร้อย'); }
+    });
+    $('#allergyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const d = { drug: $('#alDrug').value.trim(), food: $('#alFood').value.trim(), other: $('#alOther').value.trim(), consent: $('#alConsent').checked };
+      if ((d.drug || d.food || d.other) && !d.consent) return showError(new Error('กรุณากดยินยอมให้เก็บข้อมูลสุขภาพก่อนบันทึก'));
+      const r = await call('health.saveAllergies', d, { loading: 'กำลังบันทึก...' });
+      if (r) { $('#alConsent').checked = r.consent; toast('บันทึกอาการแพ้เรียบร้อย'); }
     });
     $('#passwordForm').addEventListener('submit', async (e) => {
       e.preventDefault();

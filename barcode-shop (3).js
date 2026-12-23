@@ -44,7 +44,7 @@
 
   const $ = (id) => document.getElementById(id);
   // วางลิงก์ Google Sheets (ลงท้าย /exec) ไว้ระหว่างเครื่องหมาย ' '
-  const SHEET_URL = '';
+  const SHEET_URL = 'const SHEET_URL = 'https://script.google.com/.../exec';';
   const KEY = 'lfa_barcodes';
   let scanner = null, pending = '', loading = null;
 

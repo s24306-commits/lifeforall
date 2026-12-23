@@ -7482,6 +7482,7 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
     bindDaily();
     bindLearning();
     bindShopping();
+    window.LFA_SHOP_CONSENT = () => ensureConsent('camera');
     bindCompanion();
     bindCommunity();
     bindAdmin();
@@ -7663,6 +7664,7 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
   }, 1000);
 })();
 </script>
+<script src="barcode-shop.js?v=1"></script>
 <script src="pwa.js"></script>
 </body>
 </html>

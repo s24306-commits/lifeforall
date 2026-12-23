@@ -1,6 +1,54 @@
 <!DOCTYPE html>
 <html lang="th" data-theme="light" data-contrast="normal">
 <head>
+<script>
+/* โหมดหูหนวก: ปิดเสียงทั้งแอป (ยกเว้นเสียงที่ผู้ใช้สั่งให้พูดแทนตัวเอง และไซเรน SOS) */
+(function () {
+  function quiet() {
+    if (document.body && /(^| )ui-mode-/.test(document.body.className)) return document.body.classList.contains('ui-mode-deaf');
+    try { return (JSON.parse(localStorage.getItem('lfa_ui')) || {}).mode === 'deaf'; } catch (e) { return false; }
+  }
+  window.LFA_isQuiet = quiet;
+
+  // เสียงของเครื่อง (ครอบคลุมทุกไฟล์สคริปต์)
+  var synth = window.speechSynthesis;
+  if (synth) {
+    var speak = synth.speak.bind(synth);
+    synth.speak = function (u) {
+      if (quiet() && !u.lfaAllow) { setTimeout(function () { if (u.onend) u.onend(new Event('end')); }, 0); return; }
+      speak(u);
+    };
+  }
+
+  // เสียง Web Audio (เสียง Gemini, เสียงคลิก, เสียงบี๊บ) → ผ่านตัวคุมความดัง
+  var masters = [];
+  if (window.AudioNode && window.AudioDestinationNode) {
+    var connect = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (target) {
+      var ctx = this.context;
+      if (!(target instanceof AudioDestinationNode) || ctx.lfaAllow) return connect.apply(this, arguments);
+      if (!ctx.lfaMaster) {
+        ctx.lfaMaster = ctx.createGain();
+        connect.call(ctx.lfaMaster, ctx.destination);
+        masters.push(ctx.lfaMaster);
+      }
+      ctx.lfaMaster.gain.value = quiet() ? 0 : 1;
+      connect.call(this, ctx.lfaMaster);
+      return target;
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var was = quiet();
+    new MutationObserver(function () {
+      var q = quiet();
+      masters.forEach(function (g) { g.gain.value = q ? 0 : 1; });
+      if (q && !was && synth) synth.cancel();
+      was = q;
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  });
+})();
+</script>
   <!-- ================================================================
        ตั้งค่าที่ต้องแก้ (บรรทัดเดียว):
        วางลิงก์เว็บแอปของ Apps Script ที่ลงท้ายด้วย /exec ระหว่างเครื่องหมาย ' '
@@ -823,6 +871,7 @@ body.ui-mode-move .quick-grid, body.ui-mode-move .menu-grid { gap: 1.25rem; }
 body.ui-mode-old .quick-card { min-height: 200px; }
 body.ui-mode-old .qc-title { font-size: 1.4rem; }
 /* หูหนวก: สัญญาณภาพแทนเสียง */
+body.ui-mode-deaf #topReadBtn, body.ui-mode-deaf [data-speak-target] { display: none !important; }
 body.ui-mode-deaf .swal2-toast { border: 3px solid var(--lfa-purple) !important; font-size: 1.1rem !important; }
 .visual-flash { position: fixed; inset: 0; pointer-events: none; z-index: 5000; border: 10px solid #ffc94d; animation: vflash 1.4s ease 2; }
 @keyframes vflash { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
@@ -3065,6 +3114,10 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
     speak(text, o) {
       o = o || {};
       if (!String(text || '').trim()) return;
+      if (window.LFA_isQuiet()) {
+        if (!o.forOthers) return;
+        o.device = true; // พูดแทนผู้ใช้ให้คนรอบข้างฟัง
+      }
       // รอให้เสียง "กดปุ่ม ..." พูดจบก่อน (buttonvoice.js)
       const bv = window.LFA_ButtonVoice;
       if (!o.fromButton && bv && bv.hold(() => this.speak(text, o))) return;
@@ -3091,6 +3144,7 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
         const list = this.chunks(text).map(c => {
           const u = new SpeechSynthesisUtterance(c);
           u.lang = o.lang || this.lang();
+          u.lfaAllow = !!o.forOthers;
           u.rate = o.rate || this.rate();
           if (this.voice && (!o.lang || o.lang === this.lang())) u.voice = this.voice;
           u.onstart = () => this.setSpeaking(true);
@@ -5227,7 +5281,7 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
       if (!b) return;
       const bub = b.closest('.bubble').cloneNode(true);
       bub.querySelectorAll('.bubble-meta, .bubble-actions').forEach(x => x.remove());
-      TTS.speak(bub.textContent.trim());
+      TTS.speak(bub.textContent.trim(), { forOthers: true });
     });
   }
   function scrollBottom(el) { el.scrollTop = el.scrollHeight; }
@@ -5300,7 +5354,7 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
     $('#commSpeakBtn').addEventListener('click', () => {
       const t = $('#commTypeInput').value.trim();
       if (!t) return showError(new Error('กรุณาพิมพ์ข้อความ'));
-      TTS.speak(t);
+      TTS.speak(t, { forOthers: true });
       commSave(t, 'ฉัน (พิมพ์)', 'typing');
       $('#commTypeInput').value = '';
     });
@@ -5313,7 +5367,7 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
       const b = e.target.closest('[data-phrase]');
       if (!b) return;
       const t = CommState.phrases[+b.dataset.phrase];
-      TTS.speak(t);
+      TTS.speak(t, { forOthers: true });
       commSave(t, 'ฉัน (ข้อความสำเร็จรูป)', 'phrase');
     });
     $('#commPhrasesEdit').addEventListener('click', async () => {
@@ -5376,7 +5430,7 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
     if (t.querySelector('.empty-state')) t.innerHTML = '';
     t.insertAdjacentHTML('beforeend', bubble(r.item, BridgeState.current === 0 ? 'me' : 'other', 'spk-' + (BridgeState.current % 5)));
     scrollBottom(t);
-    if ($('#bridgeAutoSpeak').checked) TTS.speak(sp + ' ' + (method === 'speech' ? 'พูดว่า' : 'บอกว่า') + ' ' + message);
+    if ($('#bridgeAutoSpeak').checked) TTS.speak(sp + ' ' + (method === 'speech' ? 'พูดว่า' : 'บอกว่า') + ' ' + message, { forOthers: true });
     announce(sp + ': ' + message);
   }
   async function loadBridgeThread() {
@@ -5481,6 +5535,7 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       const ctx = new Ctx();
+      ctx.lfaAllow = true;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sawtooth';
@@ -5501,7 +5556,7 @@ body.ui-mode-blind #view-vision #visionPlaceholder small { display: none !import
   function sosSirenContext() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
-    if (!SosSiren.ctx) SosSiren.ctx = new Ctx();
+    if (!SosSiren.ctx) { SosSiren.ctx = new Ctx(); SosSiren.ctx.lfaAllow = true; }
     if (SosSiren.ctx.state !== 'running') SosSiren.ctx.resume().catch(() => {});
     return SosSiren.ctx;
   }
